@@ -1,0 +1,188 @@
+package com.phonecam.app
+
+import android.Manifest
+import android.app.Activity
+import android.content.pm.PackageManager
+import android.graphics.SurfaceTexture
+import android.os.Bundle
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.Looper
+import android.util.Size
+import android.view.Surface
+import android.view.TextureView
+import android.view.WindowManager
+import android.widget.FrameLayout
+import android.widget.TextView
+import java.net.Inet4Address
+import java.net.NetworkInterface
+
+class MainActivity : Activity(), StreamServer.Listener {
+    private lateinit var preview: TextureView
+    private lateinit var statusView: TextView
+
+    private val uiHandler = Handler(Looper.getMainLooper())
+    private var cameraThread: HandlerThread? = null
+    private var camera: CameraSource? = null
+    private var encoder: H264Encoder? = null
+    private var server: StreamServer? = null
+    private var previewSurface: Surface? = null
+
+    @Volatile private var viewer: String? = null
+    @Volatile private var error: String? = null
+    private var lastFrames = 0L
+    private var lastBytes = 0L
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        preview = findViewById(R.id.preview)
+        statusView = findViewById(R.id.status)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.CAMERA), REQUEST_CAMERA)
+            return
+        }
+        whenPreviewReady { startStreaming(it) }
+    }
+
+    override fun onPause() {
+        stopStreaming()
+        super.onPause()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != REQUEST_CAMERA) return
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+            whenPreviewReady { startStreaming(it) }
+        } else {
+            statusView.text = "Camera permission is required."
+        }
+    }
+
+    private fun whenPreviewReady(block: (SurfaceTexture) -> Unit) {
+        preview.surfaceTexture?.let { return block(it) }
+        preview.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+            override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) = block(st)
+            override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) = Unit
+            override fun onSurfaceTextureDestroyed(st: SurfaceTexture) = true
+            override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
+        }
+    }
+
+    private fun startStreaming(texture: SurfaceTexture) {
+        if (encoder != null) return
+        error = null
+
+        val thread = HandlerThread("camera").apply { start() }
+        cameraThread = thread
+        val cam = CameraSource(this, Handler(thread.looper))
+        camera = cam
+
+        val size = cam.pickSize(cam.backCameraId, listOf(Size(1920, 1080), Size(1280, 720)))
+        fitPreview(size)
+        texture.setDefaultBufferSize(size.width, size.height)
+        val surface = Surface(texture)
+        previewSurface = surface
+
+        val srv = StreamServer(PORT, this)
+        server = srv
+        val enc = H264Encoder(size.width, size.height, BITRATE, FPS) { data, isConfig, isKey ->
+            srv.offer(data, isConfig, isKey)
+        }
+        encoder = enc
+
+        srv.start()
+        enc.start()
+        cam.open(cam.backCameraId, listOf(surface, enc.inputSurface), FPS) { error = it }
+
+        lastFrames = 0
+        lastBytes = 0
+        uiHandler.post(statsTick)
+    }
+
+    private fun stopStreaming() {
+        uiHandler.removeCallbacks(statsTick)
+        camera?.close()
+        camera = null
+        encoder?.stop()
+        encoder = null
+        server?.stop()
+        server = null
+        previewSurface?.release()
+        previewSurface = null
+        cameraThread?.quitSafely()
+        cameraThread = null
+        viewer = null
+    }
+
+    /** Keep the 16:9 image undistorted on a wider phone screen. */
+    private fun fitPreview(size: Size) {
+        val root = preview.parent as FrameLayout
+        root.post {
+            val ratio = size.width.toFloat() / size.height
+            var w = root.width
+            var h = (w / ratio).toInt()
+            if (h > root.height) {
+                h = root.height
+                w = (h * ratio).toInt()
+            }
+            preview.layoutParams = FrameLayout.LayoutParams(w, h, android.view.Gravity.CENTER)
+        }
+    }
+
+    private val statsTick = object : Runnable {
+        override fun run() {
+            val srv = server ?: return
+            val enc = encoder ?: return
+            val frames = srv.framesSent.get()
+            val bytes = srv.bytesSent.get()
+            val fps = frames - lastFrames
+            val mbps = (bytes - lastBytes) * 8 / 1_000_000.0
+            lastFrames = frames
+            lastBytes = bytes
+
+            val ips = localIps().ifEmpty { listOf("no Wi-Fi") }
+            statusView.text = buildString {
+                appendLine("Phone Cam  ${enc.width}x${enc.height} @ ${FPS} fps")
+                ips.forEach { appendLine("tcp://$it:$PORT") }
+                appendLine(if (viewer != null) "Viewer: $viewer" else "Waiting for a viewer...")
+                if (srv.hasClient) appendLine("Sending: $fps fps, %.1f Mbps".format(mbps))
+                appendLine("Dropped (catch-up): ${srv.framesDropped.get()}")
+                error?.let { appendLine("Error: $it") }
+            }
+            uiHandler.postDelayed(this, 1000)
+        }
+    }
+
+    private fun localIps(): List<String> =
+        NetworkInterface.getNetworkInterfaces().toList()
+            .filter { it.isUp && !it.isLoopback }
+            .flatMap { it.inetAddresses.toList() }
+            .filterIsInstance<Inet4Address>()
+            .mapNotNull { it.hostAddress }
+
+    override fun onClientConnected(address: String) {
+        viewer = address
+    }
+
+    override fun onClientDisconnected() {
+        viewer = null
+    }
+
+    override fun onKeyFrameNeeded() {
+        encoder?.requestKeyFrame()
+    }
+
+    companion object {
+        private const val REQUEST_CAMERA = 1
+        const val PORT = 5050
+        const val FPS = 30
+        const val BITRATE = 10_000_000 // 10 Mbps: clean 1080p30 on 5 GHz Wi-Fi
+    }
+}

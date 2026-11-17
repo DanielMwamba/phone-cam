@@ -3,6 +3,8 @@ package com.phonecam.app
 import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
+import android.graphics.Matrix
+import android.graphics.RectF
 import android.graphics.SurfaceTexture
 import android.os.Bundle
 import android.os.Handler
@@ -133,7 +135,34 @@ class MainActivity : Activity(), StreamServer.Listener {
                 w = (h * ratio).toInt()
             }
             preview.layoutParams = FrameLayout.LayoutParams(w, h, android.view.Gravity.CENTER)
+            configureTransform(w, h, size)
         }
+    }
+
+    /**
+     * The camera fills the SurfaceTexture upright for the phone held in PORTRAIT (1080x1920).
+     * In landscape the TextureView must rotate it back and rescale it, or the preview shows
+     * turned 90 degrees and stretched. (The encoder surface does not need this: it gets the
+     * sensor image, already landscape.) Same math as Google's Camera2Basic sample.
+     */
+    private fun configureTransform(viewWidth: Int, viewHeight: Int, size: Size) {
+        @Suppress("DEPRECATION")
+        val rotation = windowManager.defaultDisplay.rotation
+        val matrix = Matrix()
+        val viewRect = RectF(0f, 0f, viewWidth.toFloat(), viewHeight.toFloat())
+        val bufferRect = RectF(0f, 0f, size.height.toFloat(), size.width.toFloat())
+        val cx = viewRect.centerX()
+        val cy = viewRect.centerY()
+        if (rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270) {
+            bufferRect.offset(cx - bufferRect.centerX(), cy - bufferRect.centerY())
+            matrix.setRectToRect(viewRect, bufferRect, Matrix.ScaleToFit.FILL)
+            val scale = maxOf(viewHeight.toFloat() / size.height, viewWidth.toFloat() / size.width)
+            matrix.postScale(scale, scale, cx, cy)
+            matrix.postRotate(90f * (rotation - 2), cx, cy)
+        } else if (rotation == Surface.ROTATION_180) {
+            matrix.postRotate(180f, cx, cy)
+        }
+        preview.setTransform(matrix)
     }
 
     private val statsTick = object : Runnable {

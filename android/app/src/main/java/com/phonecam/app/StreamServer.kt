@@ -27,11 +27,17 @@ class StreamServer(
         fun onKeyFrameNeeded()
     }
 
-    private val queue = ArrayBlockingQueue<ByteArray>(MAX_QUEUED_FRAMES)
+    /**
+     * One connected viewer with its OWN queue. A shared queue let the old sender thread,
+     * still blocked in poll(), steal the first key frame meant for the new viewer.
+     */
+    private class Session(val socket: Socket) {
+        val queue = ArrayBlockingQueue<ByteArray>(MAX_QUEUED_FRAMES)
+        @Volatile var waitingForKeyFrame = true
+    }
 
     @Volatile private var running = false
-    @Volatile private var client: Socket? = null
-    @Volatile private var waitingForKeyFrame = true
+    @Volatile private var session: Session? = null
     @Volatile private var codecConfig: ByteArray? = null
     private var serverSocket: ServerSocket? = null
 
@@ -39,7 +45,7 @@ class StreamServer(
     val bytesSent = AtomicLong()
     val framesDropped = AtomicLong()
 
-    val hasClient: Boolean get() = client != null
+    val hasClient: Boolean get() = session != null
 
     fun start() {
         running = true
@@ -61,22 +67,20 @@ class StreamServer(
                 break
             }
             socket.tcpNoDelay = true // send each frame now, do not wait to fill a packet
-            client?.closeQuietly()
-            queue.clear()
-            waitingForKeyFrame = true
-            client = socket
+            val newSession = Session(socket)
+            session?.socket?.closeQuietly()
+            session = newSession
             listener.onClientConnected(socket.inetAddress.hostAddress ?: "?")
             listener.onKeyFrameNeeded()
-            thread(name = "stream-send") { sendLoop(socket) }
+            thread(name = "stream-send") { sendLoop(newSession) }
         }
     }
 
-    private fun sendLoop(socket: Socket) {
+    private fun sendLoop(s: Session) {
         try {
-            val out = socket.getOutputStream()
-            codecConfig?.let { out.write(it) } // SPS/PPS first so the decoder can start
-            while (running && client === socket) {
-                val frame = queue.poll(200, TimeUnit.MILLISECONDS) ?: continue
+            val out = s.socket.getOutputStream()
+            while (running && session === s) {
+                val frame = s.queue.poll(200, TimeUnit.MILLISECONDS) ?: continue
                 out.write(frame)
                 framesSent.incrementAndGet()
                 bytesSent.addAndGet(frame.size.toLong())
@@ -84,11 +88,11 @@ class StreamServer(
         } catch (e: IOException) {
             Log.i(TAG, "Viewer gone: ${e.message}")
         } finally {
-            if (client === socket) {
-                client = null
+            if (session === s) {
+                session = null
                 listener.onClientDisconnected()
             }
-            socket.closeQuietly()
+            s.socket.closeQuietly()
         }
     }
 
@@ -96,20 +100,40 @@ class StreamServer(
     fun offer(data: ByteArray, isConfig: Boolean, isKeyFrame: Boolean) {
         if (isConfig) {
             codecConfig = data
-            if (client != null) queue.offer(data)
             return
         }
-        if (client == null) return
-        if (waitingForKeyFrame) {
+        val s = session ?: return
+        if (s.waitingForKeyFrame) {
             if (!isKeyFrame) return
-            waitingForKeyFrame = false
+            s.waitingForKeyFrame = false
         }
-        if (!queue.offer(data)) {
-            queue.clear()
-            waitingForKeyFrame = true
+        // Every key frame carries SPS/PPS, so a decoder can always start from it.
+        // Some encoders (Samsung's included) ignore KEY_PREPEND_HEADER_TO_SYNC_FRAMES.
+        val frame = if (isKeyFrame) withCodecConfig(data) else data
+        if (!s.queue.offer(frame)) {
+            s.queue.clear()
+            s.waitingForKeyFrame = true
             framesDropped.incrementAndGet()
             listener.onKeyFrameNeeded()
         }
+    }
+
+    private fun withCodecConfig(keyFrame: ByteArray): ByteArray {
+        val config = codecConfig ?: return keyFrame
+        if (firstNalType(keyFrame) == NAL_SPS) return keyFrame
+        return config + keyFrame
+    }
+
+    /** NAL unit type right after the first Annex-B start code (00 00 01 or 00 00 00 01). */
+    private fun firstNalType(data: ByteArray): Int {
+        val headerIndex = when {
+            data.size > 4 && data[0] == 0.toByte() && data[1] == 0.toByte() &&
+                data[2] == 0.toByte() && data[3] == 1.toByte() -> 4
+            data.size > 3 && data[0] == 0.toByte() && data[1] == 0.toByte() &&
+                data[2] == 1.toByte() -> 3
+            else -> return -1
+        }
+        return data[headerIndex].toInt() and 0x1F
     }
 
     fun stop() {
@@ -118,20 +142,20 @@ class StreamServer(
             serverSocket?.close()
         } catch (_: IOException) {
         }
-        client?.closeQuietly()
-        client = null
-        queue.clear()
-    }
-
-    private fun Socket.closeQuietly() {
-        try {
-            close()
-        } catch (_: IOException) {
-        }
+        session?.socket?.closeQuietly()
+        session = null
     }
 
     companion object {
         private const val TAG = "StreamServer"
         private const val MAX_QUEUED_FRAMES = 6 // ~200 ms at 30 fps
+        private const val NAL_SPS = 7
+
+        private fun Socket.closeQuietly() {
+            try {
+                close()
+            } catch (_: IOException) {
+            }
+        }
     }
 }

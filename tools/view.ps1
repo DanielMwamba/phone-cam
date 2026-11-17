@@ -8,7 +8,9 @@ param(
 )
 
 if ($Usb) {
-    adb forward tcp:$Port tcp:$Port | Out-Null
+    $adb = Get-Command adb -ErrorAction SilentlyContinue
+    $adbPath = if ($adb) { $adb.Source } else { Join-Path $env:LOCALAPPDATA "Android\Sdk\platform-tools\adb.exe" }
+    & $adbPath forward tcp:$Port tcp:$Port | Out-Null
     $PhoneIp = "127.0.0.1"
 }
 if (-not $PhoneIp) {
@@ -19,6 +21,8 @@ if (-not $PhoneIp) {
 # nobuffer + low_delay: decode each frame as soon as it arrives.
 # probesize/analyzeduration: do not wait to analyse the stream before showing it.
 # -sync ext + framedrop: never slow down to "catch up" on timing, drop late frames instead.
-ffplay -hide_banner -fflags nobuffer -flags low_delay -framedrop `
-    -probesize 32 -analyzeduration 0 -sync ext `
+# setpts=0: raw H.264 has no timestamps, so ffplay would pace frames at a guessed 25 fps while
+# the phone sends 30: its queue would grow forever. setpts=0 shows each frame as soon as it is decoded.
+ffplay -hide_banner -loglevel warning -nostats -fflags nobuffer -flags low_delay -framedrop `
+    -probesize 32 -analyzeduration 0 -sync ext -vf setpts=0 `
     -window_title "Phone Cam" -f h264 "tcp://${PhoneIp}:${Port}"

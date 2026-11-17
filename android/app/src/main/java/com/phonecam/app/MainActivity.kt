@@ -6,6 +6,8 @@ import android.content.pm.PackageManager
 import android.graphics.Matrix
 import android.graphics.RectF
 import android.graphics.SurfaceTexture
+import android.net.wifi.WifiManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
@@ -30,6 +32,7 @@ class MainActivity : Activity(), StreamServer.Listener {
     private var server: StreamServer? = null
     private var previewSurface: Surface? = null
     private var previewSize: Size? = null
+    private var wifiLock: WifiManager.WifiLock? = null
 
     @Volatile private var viewer: String? = null
     @Volatile private var error: String? = null
@@ -113,10 +116,32 @@ class MainActivity : Activity(), StreamServer.Listener {
         lastFrames = 0
         lastBytes = 0
         uiHandler.post(statsTick)
+        acquireWifiLock()
+    }
+
+    /**
+     * Android's Wi-Fi power save puts the radio to sleep between packets, which adds
+     * tens of milliseconds of jitter. LOW_LATENCY turns that off while the app is in front.
+     */
+    private fun acquireWifiLock() {
+        if (wifiLock?.isHeld == true) return
+        val wifi = applicationContext.getSystemService(WifiManager::class.java) ?: return
+        @Suppress("DEPRECATION")
+        val mode = if (Build.VERSION.SDK_INT >= 29) {
+            WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+        } else {
+            WifiManager.WIFI_MODE_FULL_HIGH_PERF
+        }
+        wifiLock = wifi.createWifiLock(mode, "PhoneCam:stream").apply {
+            setReferenceCounted(false)
+            acquire()
+        }
     }
 
     private fun stopStreaming() {
         uiHandler.removeCallbacks(statsTick)
+        wifiLock?.release()
+        wifiLock = null
         camera?.close()
         camera = null
         encoder?.stop()

@@ -50,7 +50,7 @@ class H264Encoder(
             if (!lowLatency) return@apply
 
             val caps = codec.codecInfo.getCapabilitiesForType(MIME).encoderCapabilities
-            if (caps.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR)) {
+            if (caps?.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR) == true) {
                 setInteger(MediaFormat.KEY_BITRATE_MODE, MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR)
             }
             setInteger(MediaFormat.KEY_PRIORITY, 0) // 0 = realtime

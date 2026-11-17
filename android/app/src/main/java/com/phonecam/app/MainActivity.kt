@@ -29,6 +29,7 @@ class MainActivity : Activity(), StreamServer.Listener {
     private var encoder: H264Encoder? = null
     private var server: StreamServer? = null
     private var previewSurface: Surface? = null
+    private var previewSize: Size? = null
 
     @Volatile private var viewer: String? = null
     @Volatile private var error: String? = null
@@ -41,6 +42,11 @@ class MainActivity : Activity(), StreamServer.Listener {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         preview = findViewById(R.id.preview)
         statusView = findViewById(R.id.status)
+        // The app can resume behind a portrait lock screen and only then turn landscape:
+        // re-fit the preview every time the screen size really changes.
+        (preview.parent as FrameLayout).addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
+            if (r - l != or - ol || b - t != ob - ot) previewSize?.let { fitPreview(it) }
+        }
     }
 
     override fun onResume() {
@@ -87,6 +93,7 @@ class MainActivity : Activity(), StreamServer.Listener {
         camera = cam
 
         val size = cam.pickSize(cam.backCameraId, listOf(Size(1920, 1080), Size(1280, 720)))
+        previewSize = size
         fitPreview(size)
         texture.setDefaultBufferSize(size.width, size.height)
         val surface = Surface(texture)

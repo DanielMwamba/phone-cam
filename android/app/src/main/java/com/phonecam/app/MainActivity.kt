@@ -104,9 +104,7 @@ class MainActivity : Activity(), StreamServer.Listener {
 
         val srv = StreamServer(PORT, this)
         server = srv
-        val enc = H264Encoder(size.width, size.height, BITRATE, FPS) { data, isConfig, isKey ->
-            srv.offer(data, isConfig, isKey)
-        }
+        val enc = H264Encoder(size.width, size.height, BITRATE, FPS, onFrame = srv::offer)
         encoder = enc
 
         srv.start()

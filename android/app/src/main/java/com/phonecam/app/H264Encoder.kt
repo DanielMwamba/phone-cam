@@ -21,7 +21,7 @@ class H264Encoder(
     val height: Int,
     private val bitrate: Int,
     private val fps: Int,
-    private val onData: (data: ByteArray, isConfig: Boolean, isKeyFrame: Boolean) -> Unit,
+    private val onFrame: (EncodedFrame) -> Unit,
 ) {
     private val codec = MediaCodec.createEncoderByType(MIME)
     val inputSurface: Surface
@@ -86,10 +86,13 @@ class H264Encoder(
                 buffer.limit(info.offset + info.size)
                 val data = ByteArray(info.size)
                 buffer.get(data)
-                onData(
-                    data,
-                    info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0,
-                    info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0,
+                onFrame(
+                    EncodedFrame(
+                        data = data,
+                        ptsUs = info.presentationTimeUs,
+                        isConfig = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0,
+                        isKeyFrame = info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0,
+                    ),
                 )
             }
             codec.releaseOutputBuffer(index, false)

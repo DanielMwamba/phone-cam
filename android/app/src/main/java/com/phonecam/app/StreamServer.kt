@@ -97,19 +97,19 @@ class StreamServer(
     }
 
     /** Called from the encoder thread for every output buffer. */
-    fun offer(data: ByteArray, isConfig: Boolean, isKeyFrame: Boolean) {
-        if (isConfig) {
-            codecConfig = data
+    fun offer(encoded: EncodedFrame) {
+        if (encoded.isConfig) {
+            codecConfig = encoded.data
             return
         }
         val s = session ?: return
         if (s.waitingForKeyFrame) {
-            if (!isKeyFrame) return
+            if (!encoded.isKeyFrame) return
             s.waitingForKeyFrame = false
         }
         // Every key frame carries SPS/PPS, so a decoder can always start from it.
         // Some encoders (Samsung's included) ignore KEY_PREPEND_HEADER_TO_SYNC_FRAMES.
-        val frame = if (isKeyFrame) withCodecConfig(data) else data
+        val frame = if (encoded.isKeyFrame) withCodecConfig(encoded.data) else encoded.data
         if (!s.queue.offer(frame)) {
             s.queue.clear()
             s.waitingForKeyFrame = true

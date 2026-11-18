@@ -7,7 +7,8 @@ Use an Android or iPhone camera as a low-latency 1080p camera in OBS, over the l
 - `android/`: Android app (Kotlin, Camera2 + MediaCodec hardware H.264, TCP servers: 5050 PCAM for OBS, 5051 raw H.264)
 - `docs/protocol.md`: the PCAM v1 stream format
 - `tools/view.ps1`: watch the stream on the PC with ffplay (latency test, before the OBS plugin)
-- Later: `obs-plugin/` (C/C++ OBS source), `ios/` (Swift)
+- `obs-plugin/`: OBS Studio source "Phone Cam" (C++, FFmpeg D3D11VA, PCAM v1 client); see its README
+- Later: `ios/` (Swift)
 
 ## Stream format
 

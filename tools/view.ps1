@@ -4,7 +4,7 @@
 param(
     [string]$PhoneIp = "",
     [switch]$Usb,
-    [int]$Port = 5050
+    [int]$Port = 5051 # raw H.264 port (5050 is PCAM for OBS)
 )
 
 if ($Usb) {

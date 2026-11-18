@@ -10,29 +10,27 @@ import java.util.concurrent.atomic.AtomicLong
 import kotlin.concurrent.thread
 
 /**
- * TCP server on the phone. The PC connects (ffplay now, the OBS plugin later) and receives
- * a raw H.264 Annex-B stream. One viewer at a time: a new connection replaces the old one.
+ * TCP server on the phone. The PC connects and receives the video in the format given by
+ * [framing]. One viewer at a time: a new connection replaces the old one.
  *
  * Latency guard: frames wait in a small queue. If the network falls behind and the queue
  * fills, we drop everything and restart from the next key frame instead of letting delay
  * pile up (TCP would otherwise keep every late frame and the image would drift seconds behind).
+ *
+ * @param onKeyFrameNeeded called when a viewer connects or frames were dropped.
  */
 class StreamServer(
-    private val port: Int,
-    private val listener: Listener,
+    val port: Int,
+    private val framing: StreamFraming,
+    private val onKeyFrameNeeded: () -> Unit,
 ) {
-    interface Listener {
-        fun onClientConnected(address: String)
-        fun onClientDisconnected()
-        fun onKeyFrameNeeded()
-    }
-
     /**
      * One connected viewer with its OWN queue. A shared queue let the old sender thread,
      * still blocked in poll(), steal the first key frame meant for the new viewer.
      */
     private class Session(val socket: Socket) {
         val queue = ArrayBlockingQueue<ByteArray>(MAX_QUEUED_FRAMES)
+        val address: String = socket.inetAddress.hostAddress ?: "?"
         @Volatile var waitingForKeyFrame = true
     }
 
@@ -45,7 +43,8 @@ class StreamServer(
     val bytesSent = AtomicLong()
     val framesDropped = AtomicLong()
 
-    val hasClient: Boolean get() = session != null
+    /** Address of the connected viewer, or null when nobody is watching. */
+    val viewerAddress: String? get() = session?.address
 
     fun start() {
         running = true
@@ -70,15 +69,15 @@ class StreamServer(
             val newSession = Session(socket)
             session?.socket?.closeQuietly()
             session = newSession
-            listener.onClientConnected(socket.inetAddress.hostAddress ?: "?")
-            listener.onKeyFrameNeeded()
-            thread(name = "stream-send") { sendLoop(newSession) }
+            onKeyFrameNeeded()
+            thread(name = "stream-send-$port") { sendLoop(newSession) }
         }
     }
 
     private fun sendLoop(s: Session) {
         try {
             val out = s.socket.getOutputStream()
+            framing.streamHeader()?.let { out.write(it) }
             while (running && session === s) {
                 val frame = s.queue.poll(200, TimeUnit.MILLISECONDS) ?: continue
                 out.write(frame)
@@ -88,10 +87,7 @@ class StreamServer(
         } catch (e: IOException) {
             Log.i(TAG, "Viewer gone: ${e.message}")
         } finally {
-            if (session === s) {
-                session = null
-                listener.onClientDisconnected()
-            }
+            if (session === s) session = null
             s.socket.closeQuietly()
         }
     }
@@ -109,12 +105,12 @@ class StreamServer(
         }
         // Every key frame carries SPS/PPS, so a decoder can always start from it.
         // Some encoders (Samsung's included) ignore KEY_PREPEND_HEADER_TO_SYNC_FRAMES.
-        val frame = if (encoded.isKeyFrame) withCodecConfig(encoded.data) else encoded.data
-        if (!s.queue.offer(frame)) {
+        val payload = if (encoded.isKeyFrame) withCodecConfig(encoded.data) else encoded.data
+        if (!s.queue.offer(framing.frame(encoded, payload))) {
             s.queue.clear()
             s.waitingForKeyFrame = true
             framesDropped.incrementAndGet()
-            listener.onKeyFrameNeeded()
+            onKeyFrameNeeded()
         }
     }
 

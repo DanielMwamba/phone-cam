@@ -21,7 +21,7 @@ import android.widget.TextView
 import java.net.Inet4Address
 import java.net.NetworkInterface
 
-class MainActivity : Activity(), StreamServer.Listener {
+class MainActivity : Activity() {
     private lateinit var preview: TextureView
     private lateinit var statusView: TextView
 
@@ -29,15 +29,18 @@ class MainActivity : Activity(), StreamServer.Listener {
     private var cameraThread: HandlerThread? = null
     private var camera: CameraSource? = null
     private var encoder: H264Encoder? = null
-    private var server: StreamServer? = null
+    private var servers: List<NamedServer> = emptyList()
     private var previewSurface: Surface? = null
     private var previewSize: Size? = null
     private var wifiLock: WifiManager.WifiLock? = null
 
-    @Volatile private var viewer: String? = null
     @Volatile private var error: String? = null
-    private var lastFrames = 0L
-    private var lastBytes = 0L
+
+    /** A server plus what the status overlay needs to show its per-second rates. */
+    private class NamedServer(val label: String, val server: StreamServer) {
+        var lastFrames = 0L
+        var lastBytes = 0L
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -102,17 +105,20 @@ class MainActivity : Activity(), StreamServer.Listener {
         val surface = Surface(texture)
         previewSurface = surface
 
-        val srv = StreamServer(PORT, this)
-        server = srv
-        val enc = H264Encoder(size.width, size.height, BITRATE, FPS, onFrame = srv::offer)
+        val requestKeyFrame = { encoder?.requestKeyFrame() ?: Unit }
+        servers = listOf(
+            NamedServer("OBS", StreamServer(PCAM_PORT, PcamFraming(size.width, size.height, FPS), requestKeyFrame)),
+            NamedServer("ffplay", StreamServer(RAW_PORT, RawAnnexBFraming, requestKeyFrame)),
+        )
+        val enc = H264Encoder(size.width, size.height, BITRATE, FPS) { frame ->
+            servers.forEach { it.server.offer(frame) }
+        }
         encoder = enc
 
-        srv.start()
+        servers.forEach { it.server.start() }
         enc.start()
         cam.open(cam.backCameraId, listOf(surface, enc.inputSurface), FPS) { error = it }
 
-        lastFrames = 0
-        lastBytes = 0
         uiHandler.post(statsTick)
         acquireWifiLock()
     }
@@ -144,13 +150,12 @@ class MainActivity : Activity(), StreamServer.Listener {
         camera = null
         encoder?.stop()
         encoder = null
-        server?.stop()
-        server = null
+        servers.forEach { it.server.stop() }
+        servers = emptyList()
         previewSurface?.release()
         previewSurface = null
         cameraThread?.quitSafely()
         cameraThread = null
-        viewer = null
     }
 
     /** Keep the 16:9 image undistorted on a wider phone screen. */
@@ -197,26 +202,30 @@ class MainActivity : Activity(), StreamServer.Listener {
 
     private val statsTick = object : Runnable {
         override fun run() {
-            val srv = server ?: return
             val enc = encoder ?: return
-            val frames = srv.framesSent.get()
-            val bytes = srv.bytesSent.get()
-            val fps = frames - lastFrames
-            val mbps = (bytes - lastBytes) * 8 / 1_000_000.0
-            lastFrames = frames
-            lastBytes = bytes
-
-            val ips = localIps().ifEmpty { listOf("no Wi-Fi") }
+            val ips = localIps().ifEmpty { listOf("no network") }
             statusView.text = buildString {
-                appendLine("Phone Cam  ${enc.width}x${enc.height} @ ${FPS} fps")
-                ips.forEach { appendLine("tcp://$it:$PORT") }
-                appendLine(if (viewer != null) "Viewer: $viewer" else "Waiting for a viewer...")
-                if (srv.hasClient) appendLine("Sending: $fps fps, %.1f Mbps".format(mbps))
-                appendLine("Dropped (catch-up): ${srv.framesDropped.get()}")
+                appendLine("Phone Cam  ${enc.width}x${enc.height} @ $FPS fps")
+                appendLine("IP: ${ips.joinToString()}")
+                servers.forEach { appendLine(statusLine(it)) }
                 error?.let { appendLine("Error: $it") }
             }
             uiHandler.postDelayed(this, 1000)
         }
+    }
+
+    private fun statusLine(named: NamedServer): String {
+        val srv = named.server
+        val frames = srv.framesSent.get()
+        val bytes = srv.bytesSent.get()
+        val fps = frames - named.lastFrames
+        val mbps = (bytes - named.lastBytes) * 8 / 1_000_000.0
+        named.lastFrames = frames
+        named.lastBytes = bytes
+
+        val prefix = "${named.label} :${srv.port}"
+        val viewer = srv.viewerAddress ?: return "$prefix  waiting"
+        return "$prefix  $viewer  $fps fps  %.1f Mbps  dropped ${srv.framesDropped.get()}".format(mbps)
     }
 
     private fun localIps(): List<String> =
@@ -226,21 +235,10 @@ class MainActivity : Activity(), StreamServer.Listener {
             .filterIsInstance<Inet4Address>()
             .mapNotNull { it.hostAddress }
 
-    override fun onClientConnected(address: String) {
-        viewer = address
-    }
-
-    override fun onClientDisconnected() {
-        viewer = null
-    }
-
-    override fun onKeyFrameNeeded() {
-        encoder?.requestKeyFrame()
-    }
-
     companion object {
         private const val REQUEST_CAMERA = 1
-        const val PORT = 5050
+        const val PCAM_PORT = 5050 // PCAM v1, for the OBS plugin (docs/protocol.md)
+        const val RAW_PORT = 5051 // raw H.264, for ffplay
         const val FPS = 30
         const val BITRATE = 10_000_000 // 10 Mbps: clean 1080p30 on 5 GHz Wi-Fi
     }

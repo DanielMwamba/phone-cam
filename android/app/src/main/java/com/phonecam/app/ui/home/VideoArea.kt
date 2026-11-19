@@ -29,6 +29,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Cameraswitch
 import androidx.compose.material.icons.outlined.FlashOff
 import androidx.compose.material.icons.outlined.FlashOn
+import androidx.compose.material.icons.outlined.Fullscreen
+import androidx.compose.material.icons.outlined.FullscreenExit
 import androidx.compose.material.icons.outlined.VideocamOff
 import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.Icon
@@ -38,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -63,12 +66,16 @@ import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 /**
- * Left side of Home: the 16:9 picture centred in black, camera controls in the letterbox
- * above and below it (fixed dark scrims, the picture is never themed), tap to focus.
+ * Left side of Home (or the whole screen in full-screen mode): the 16:9 picture centred in black,
+ * camera controls in the letterbox above and below it (fixed dark scrims, the picture is never
+ * themed), tap to focus, pinch to zoom. In full screen the controls fade out after a few seconds
+ * and come back on any tap.
  */
 @Composable
 fun VideoArea(
     state: HomeUiState,
+    fullscreen: Boolean,
+    onToggleFullscreen: () -> Unit,
     onTextureAvailable: (SurfaceTexture) -> Unit,
     onTextureDestroyed: (SurfaceTexture) -> Unit,
     onTorch: (Boolean) -> Unit,
@@ -78,10 +85,47 @@ fun VideoArea(
     modifier: Modifier = Modifier,
 ) {
     val stream = state.stream
+    // Bumped on every touch: restarts the auto-hide timer and shows the controls again.
+    var lastTouch by remember { mutableLongStateOf(0L) }
+    var controlsVisible by remember { mutableStateOf(true) }
+    val touched = { lastTouch = System.nanoTime() }
+    LaunchedEffect(fullscreen, lastTouch) {
+        controlsVisible = true
+        if (fullscreen) {
+            delay(CONTROLS_TIMEOUT_MS)
+            controlsVisible = false
+        }
+    }
+    // Zoom readout ("2.3x") shown while the zoom changes, gone a second after.
+    var zoomReadout by remember { mutableStateOf<Float?>(null) }
+    LaunchedEffect(zoomReadout) {
+        if (zoomReadout != null) {
+            delay(1_000)
+            zoomReadout = null
+        }
+    }
+    val zoomTo = { ratio: Float ->
+        touched()
+        zoomReadout = ratio
+        onZoom(ratio)
+    }
+
     Box(
         modifier
             .background(VideoColors.background)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)),
+            .windowInsetsPadding(
+                // Alone on screen in full screen: keep clear of the cutout and bars on every side.
+                if (fullscreen) WindowInsets.safeDrawing else WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical),
+            )
+            .then(
+                if (state.isRunning) {
+                    Modifier
+                        .pinchToZoom(stream.camera.zoom, stream.camera.zoomRange, zoomTo)
+                        .pointerInput(Unit) { detectTapGestures { touched() } }
+                } else {
+                    Modifier
+                },
+            ),
     ) {
         Box(
             Modifier
@@ -93,7 +137,13 @@ fun VideoArea(
             // Always composed, so the texture is ready the moment a session starts.
             CameraPreview(onTextureAvailable, onTextureDestroyed, Modifier.fillMaxSize())
             if (state.isRunning) {
-                FocusLayer(onFocus, Modifier.fillMaxSize())
+                FocusLayer(
+                    onFocus = { x, y ->
+                        touched()
+                        onFocus(x, y)
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
                 if (state.settings.showLatency) {
                     LatencyOverlay(stream, Modifier.align(Alignment.BottomStart).padding(12.dp))
                 }
@@ -101,10 +151,26 @@ fun VideoArea(
                 CameraOff(Modifier.fillMaxSize())
             }
         }
-        if (state.isRunning) {
+        zoomReadout?.let { ratio ->
+            Text(
+                text = "%.1f×".format(ratio),
+                style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+                color = VideoColors.content,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .clip(CircleShape)
+                    .background(VideoColors.scrim)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        }
+        AnimatedVisibility(
+            visible = controlsVisible,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.TopStart),
+        ) {
             Row(
                 Modifier
-                    .align(Alignment.TopStart)
                     .fillMaxWidth()
                     .padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -113,25 +179,37 @@ fun VideoArea(
                     VideoLivePill(Modifier.padding(start = 4.dp))
                 }
                 Spacer(Modifier.weight(1f))
-                if (stream.camera.torchAvailable) TorchButton(stream.camera.torchOn, onTorch)
-                if (state.canSwitchLens) {
+                if (state.isRunning && stream.camera.torchAvailable) TorchButton(stream.camera.torchOn, onTorch)
+                if (state.isRunning && state.canSwitchLens) {
                     IconButton(onClick = onSwitchLens, colors = videoIconColors()) {
                         Icon(Icons.Outlined.Cameraswitch, stringResource(R.string.cd_switch_camera))
                     }
                 }
+                if (state.isRunning || fullscreen) {
+                    IconButton(onClick = onToggleFullscreen, colors = videoIconColors()) {
+                        Icon(
+                            if (fullscreen) Icons.Outlined.FullscreenExit else Icons.Outlined.Fullscreen,
+                            stringResource(if (fullscreen) R.string.cd_exit_fullscreen else R.string.cd_fullscreen),
+                        )
+                    }
+                }
             }
-            val stops = state.zoomStops
-            if (stops.size > 1) {
-                ZoomBar(
-                    stops = stops,
-                    current = stream.camera.zoom,
-                    onZoom = onZoom,
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp),
-                )
+        }
+        val stops = state.zoomStops
+        if (state.isRunning && stops.size > 1) {
+            AnimatedVisibility(
+                visible = controlsVisible,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp),
+            ) {
+                ZoomBar(stops = stops, current = stream.camera.zoom, onZoom = zoomTo)
             }
         }
     }
 }
+
+private const val CONTROLS_TIMEOUT_MS = 3_000L
 
 @Composable
 private fun videoIconColors() = IconButtonDefaults.iconButtonColors(

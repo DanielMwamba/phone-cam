@@ -86,7 +86,8 @@ fun VideoArea(
         Box(
             Modifier
                 .align(Alignment.Center)
-                .fillMaxWidth()
+                // No fillMaxWidth: aspectRatio alone fits the largest 16:9 box (full height in
+                // full screen on a 20:9 phone) instead of stretching the picture.
                 .aspectRatio(16f / 9f),
         ) {
             // Always composed, so the texture is ready the moment a session starts.

@@ -168,7 +168,7 @@ private fun BitrateRow(saved: Int, onSave: (Int) -> Unit) {
             onValueChange = { dragging = it },
             onValueChangeFinished = { onSave(dragging.roundToInt()) },
             valueRange = range.first.toFloat()..range.last.toFloat(),
-            steps = range.last - range.first - 1,
+            // Continuous track (no 17 tick dots); the value is rounded to whole Mbps.
             modifier = Modifier.width(200.dp),
         )
     }

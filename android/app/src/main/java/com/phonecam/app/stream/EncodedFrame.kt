@@ -1,4 +1,4 @@
-package com.phonecam.app
+package com.phonecam.app.stream
 
 /**
  * One output buffer of the video encoder.

@@ -1,4 +1,4 @@
-package com.phonecam.app
+package com.phonecam.app.stream
 
 /** How a [StreamServer] turns encoded frames into bytes on the wire. */
 interface StreamFraming {

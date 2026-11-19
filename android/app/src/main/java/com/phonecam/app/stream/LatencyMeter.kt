@@ -1,4 +1,4 @@
-package com.phonecam.app
+package com.phonecam.app.stream
 
 /**
  * Collects latency samples from one thread and hands a summary to another (the UI), then

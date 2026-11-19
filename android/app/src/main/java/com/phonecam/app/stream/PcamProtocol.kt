@@ -1,4 +1,4 @@
-package com.phonecam.app
+package com.phonecam.app.stream
 
 import java.nio.ByteBuffer
 import java.nio.ByteOrder

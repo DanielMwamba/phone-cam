@@ -1,4 +1,4 @@
-package com.phonecam.app
+package com.phonecam.app.stream
 
 import android.annotation.SuppressLint
 import android.content.Context

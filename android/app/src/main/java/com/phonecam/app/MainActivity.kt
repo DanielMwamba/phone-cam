@@ -36,6 +36,9 @@ class MainActivity : Activity() {
 
     @Volatile private var error: String? = null
 
+    /** Sensor exposure start to encoded frame out: the phone's share of the latency. */
+    private val captureToEncoded = LatencyMeter()
+
     /** A server plus what the status overlay needs to show its per-second rates. */
     private class NamedServer(val label: String, val server: StreamServer) {
         var lastFrames = 0L
@@ -110,7 +113,9 @@ class MainActivity : Activity() {
             NamedServer("OBS", StreamServer(PCAM_PORT, PcamFraming(size.width, size.height, FPS), requestKeyFrame)),
             NamedServer("ffplay", StreamServer(RAW_PORT, RawAnnexBFraming, requestKeyFrame)),
         )
+        val sensorClockNanos = cam.sensorClockNanos(cam.backCameraId)
         val enc = H264Encoder(size.width, size.height, BITRATE, FPS) { frame ->
+            if (!frame.isConfig) captureToEncoded.record(sensorClockNanos() / 1000 - frame.ptsUs)
             servers.forEach { it.server.offer(frame) }
         }
         encoder = enc
@@ -207,6 +212,9 @@ class MainActivity : Activity() {
             statusView.text = buildString {
                 appendLine("Phone Cam  ${enc.width}x${enc.height} @ $FPS fps")
                 appendLine("IP: ${ips.joinToString()}")
+                captureToEncoded.takeSummary()?.let {
+                    appendLine("Capture to encoded: %.0f ms avg, %.0f ms max".format(it.averageMs, it.maxMs))
+                }
                 servers.forEach { appendLine(statusLine(it)) }
                 error?.let { appendLine("Error: $it") }
             }

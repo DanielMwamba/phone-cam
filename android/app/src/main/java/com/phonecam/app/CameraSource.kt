@@ -9,6 +9,7 @@ import android.hardware.camera2.CameraManager
 import android.hardware.camera2.CaptureRequest
 import android.media.MediaCodec
 import android.os.Handler
+import android.os.SystemClock
 import android.util.Range
 import android.util.Size
 import android.view.Surface
@@ -35,6 +36,20 @@ class CameraSource(context: Context, private val handler: Handler) {
             .get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
         val supported = map?.getOutputSizes(MediaCodec::class.java)?.toSet().orEmpty()
         return wanted.firstOrNull { it in supported } ?: wanted.last()
+    }
+
+    /**
+     * Current time, in nanoseconds, on the same clock as this camera's sensor timestamps
+     * (which the encoder passes on as frame timestamps), so "now - pts" is a real latency.
+     */
+    fun sensorClockNanos(cameraId: String): () -> Long {
+        val source = manager.getCameraCharacteristics(cameraId)
+            .get(CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE)
+        return if (source == CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME) {
+            SystemClock::elapsedRealtimeNanos
+        } else {
+            System::nanoTime // UNKNOWN: in practice CLOCK_MONOTONIC
+        }
     }
 
     private fun pickFpsRange(cameraId: String, fps: Int): Range<Int>? {

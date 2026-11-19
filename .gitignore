@@ -9,6 +9,4 @@ captures/
 !android/gradle/wrapper/gradle-wrapper.jar
 
 # OBS plugin build outputs and downloaded deps
-obs-plugin/.deps/
-obs-plugin/build_x64/
-obs-plugin/release/
+obs-plugin/

@@ -86,6 +86,6 @@ private fun Pill(text: String, container: Color, content: Color, dot: Color, mod
                 .clip(CircleShape)
                 .background(dot),
         )
-        Text(text = text, style = MaterialTheme.typography.labelLarge, color = content)
+        Text(text = text, style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1, softWrap = false)
     }
 }

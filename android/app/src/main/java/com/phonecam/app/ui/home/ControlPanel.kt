@@ -2,6 +2,7 @@ package com.phonecam.app.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,7 +57,7 @@ fun ControlPanel(
     val stream = state.stream
     Column(modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            StatusPill(stream, Modifier.weight(1f, fill = false))
+            StatusPill(stream)
             Spacer(Modifier.weight(1f))
             IconButton(onClick = onOpenSettings) {
                 Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.cd_settings))
@@ -172,11 +173,12 @@ private fun LiveContent(state: HomeUiState) {
 
 @Composable
 private fun StatRow(stats: List<Pair<String, String>>, modifier: Modifier = Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    // FlowRow: with a large system font the third stat moves to a new line instead of wrapping.
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         stats.forEach { (value, label) ->
             Column {
-                Text(value, style = MaterialTheme.typography.titleMedium)
-                Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(value, style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false)
+                Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
         }
     }

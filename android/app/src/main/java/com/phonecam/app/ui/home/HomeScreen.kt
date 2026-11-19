@@ -1,6 +1,5 @@
 package com.phonecam.app.ui.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -11,9 +10,9 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -42,31 +41,34 @@ fun HomeScreen(
 
     KeepScreenOn(state.isRunning && state.settings.keepScreenOn)
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-        Row(Modifier.fillMaxSize()) {
-            VideoArea(
-                state = state,
-                onTextureAvailable = viewModel::attachPreview,
-                onTextureDestroyed = viewModel::detachPreview,
-                onTorch = viewModel::setTorch,
-                onSwitchLens = viewModel::switchLens,
-                onZoom = viewModel::setZoom,
-                onFocus = viewModel::focusAt,
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-            )
-            ControlPanel(
-                state = state,
-                onStart = viewModel::start,
-                onStop = viewModel::stop,
-                onOpenSettings = onOpenSettings,
-                onAddressCopied = { scope.launch { snackbar.showSnackbar(copiedMessage) } },
-                modifier = Modifier
-                    .width(PANEL_WIDTH)
-                    .fillMaxHeight()
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End + WindowInsetsSides.Vertical)),
-            )
+    // Surface, not a plain background: it also sets the content colour (onSurface) for the text.
+    Surface(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxSize()) {
+                VideoArea(
+                    state = state,
+                    onTextureAvailable = viewModel::attachPreview,
+                    onTextureDestroyed = viewModel::detachPreview,
+                    onTorch = viewModel::setTorch,
+                    onSwitchLens = viewModel::switchLens,
+                    onZoom = viewModel::setZoom,
+                    onFocus = viewModel::focusAt,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                )
+                ControlPanel(
+                    state = state,
+                    onStart = viewModel::start,
+                    onStop = viewModel::stop,
+                    onOpenSettings = onOpenSettings,
+                    onAddressCopied = { scope.launch { snackbar.showSnackbar(copiedMessage) } },
+                    modifier = Modifier
+                        .width(PANEL_WIDTH)
+                        .fillMaxHeight()
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End + WindowInsetsSides.Vertical)),
+                )
+            }
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
 }
 

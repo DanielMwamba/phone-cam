@@ -92,10 +92,11 @@ class CameraSource(context: Context, private val handler: Handler) {
         camera.createCaptureSession(surfaces, object : CameraCaptureSession.StateCallback() {
             override fun onConfigured(s: CameraCaptureSession) {
                 session = s
-                val request = camera.createCaptureRequest(CameraDevice.TEMPLATE_RECORD).apply {
+                val request = camera.createCaptureRequest(CAPTURE_TEMPLATE).apply {
                     surfaces.forEach { addTarget(it) }
                     fpsRange?.let { set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, it) }
                     set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO)
+                    applyLowLatencyProcessing(manager.getCameraCharacteristics(camera.id))
                 }
                 s.setRepeatingRequest(request.build(), null, handler)
             }
@@ -106,10 +107,33 @@ class CameraSource(context: Context, private val handler: Handler) {
         }, handler)
     }
 
+    /**
+     * High-quality noise reduction and edge enhancement may blend several frames, which holds
+     * pictures back in the camera pipeline. FAST keeps them single-frame; skip a mode the
+     * camera does not list.
+     */
+    private fun CaptureRequest.Builder.applyLowLatencyProcessing(characteristics: CameraCharacteristics) {
+        val noiseModes = characteristics.get(CameraCharacteristics.NOISE_REDUCTION_AVAILABLE_NOISE_REDUCTION_MODES)
+        if (noiseModes?.contains(CaptureRequest.NOISE_REDUCTION_MODE_FAST) == true) {
+            set(CaptureRequest.NOISE_REDUCTION_MODE, CaptureRequest.NOISE_REDUCTION_MODE_FAST)
+        }
+        val edgeModes = characteristics.get(CameraCharacteristics.EDGE_AVAILABLE_EDGE_MODES)
+        if (edgeModes?.contains(CaptureRequest.EDGE_MODE_FAST) == true) {
+            set(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_FAST)
+        }
+        set(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE, CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_OFF)
+    }
+
     fun close() {
         session?.close()
         session = null
         device?.close()
         device = null
+    }
+
+    companion object {
+        // RECORD over PREVIEW: on the Galaxy A05 both measured ~113 ms capture-to-encoded,
+        // and RECORD is tuned for video quality.
+        private const val CAPTURE_TEMPLATE = CameraDevice.TEMPLATE_RECORD
     }
 }

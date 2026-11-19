@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material3.Icon
@@ -20,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.phonecam.app.R
 import com.phonecam.app.ui.theme.AddressTextStyle
 
@@ -33,12 +36,14 @@ fun AddressBlock(address: String, port: Int, onCopied: () -> Unit, modifier: Mod
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Overline(stringResource(R.string.home_type_in_obs))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
+            // Never cut: a truncated IP is worse than none. The text shrinks to fit the panel
+            // (long addresses like 192.168.137.150, large system font) down to 14 sp.
+            BasicText(
                 text = address,
-                style = AddressTextStyle,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = AddressTextStyle.copy(color = MaterialTheme.colorScheme.onSurface),
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = AddressTextStyle.fontSize),
             )
             IconButton(onClick = {
                 copyToClipboard(context, "$address:$port")

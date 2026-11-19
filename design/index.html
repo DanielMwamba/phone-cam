@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone Cam · Design System</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="theme.js"></script>
+<style>
+/* style-guide chrome only */
+body{display:flex;background:var(--surface-container-low)}
+nav.side{position:sticky;top:0;align-self:flex-start;height:100vh;width:220px;flex:0 0 220px;background:var(--surface);border-right:1px solid var(--outline-variant);padding:20px 12px;overflow:auto}
+nav.side .brand{font:500 20px var(--font-display);color:var(--primary);margin:0 10px 16px;display:flex;gap:8px;align-items:center}
+nav.side a{display:block;padding:6px 10px;border-radius:var(--r-full);font:400 13px var(--font-body);color:var(--on-surface-variant);text-decoration:none}
+nav.side a:hover{background:var(--surface-container-high);color:var(--on-surface)}
+nav.side a.concept-link{margin:0 0 6px;padding:10px 14px;font-weight:500;color:var(--on-primary);background:var(--primary)}
+nav.side a.concept-link:hover{color:var(--on-primary);filter:brightness(1.05)}
+nav.side .grp{font:500 11px var(--font-body);letter-spacing:.8px;text-transform:uppercase;color:var(--outline);margin:16px 0 6px 10px}
+main{flex:1;padding:36px 44px 120px;max-width:1100px;color:var(--on-surface)}
+section{margin-bottom:56px;scroll-margin-top:72px}
+h2.sec{font:400 24px/32px var(--font-display);color:var(--on-surface);margin-bottom:4px}
+.sec-desc{color:var(--on-surface-variant);font:400 14px/20px var(--font-body);margin-bottom:16px;max-width:720px}
+.stage{background:var(--surface);border:1px solid var(--outline-variant);border-radius:var(--r-lg);padding:24px;display:flex;flex-wrap:wrap;gap:24px;align-items:center}
+.stage.dark-video{background:var(--video-bg)}
+.cell{display:flex;flex-direction:column;align-items:center;gap:8px}
+.spec{font:11px var(--font-mono);color:var(--on-surface-variant)}
+.colors{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.sw{border:1px solid var(--outline-variant);border-radius:var(--r-sm);overflow:hidden;background:var(--surface)}
+.sw .c{height:52px;display:flex;align-items:flex-end;padding:6px 8px;font:500 11px var(--font-body)}.sw .m{padding:6px 8px}.sw .n{font:500 12px var(--font-body)}.sw .v{font:11px var(--font-mono);color:var(--on-surface-variant)}
+.typerow{display:flex;align-items:baseline;gap:18px;padding:8px 0;border-bottom:1px solid var(--outline-variant)}
+.typerow .tk{width:150px;flex:0 0 150px;font:11px var(--font-mono);color:var(--on-surface-variant)}
+.sprow{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.sprow .bar{background:var(--primary);height:12px;border-radius:3px}.sprow .lbl{width:170px;font:12px var(--font-mono);color:var(--on-surface-variant)}
+.shape{width:88px;height:64px;background:var(--primary-container);color:var(--on-primary-container);display:flex;align-items:center;justify-content:center;font:11px var(--font-mono)}
+.elev{width:110px;height:72px;background:var(--surface-container-low);border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;font:11px var(--font-mono);color:var(--on-surface-variant)}
+.iconGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+.iconGrid .it{background:var(--surface);border:1px solid var(--outline-variant);border-radius:var(--r-sm);padding:14px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--on-surface)}
+.iconGrid .it .nm{font:10px var(--font-mono);color:var(--on-surface-variant)}
+.stl{width:120px;height:48px;border-radius:var(--r-full);background:var(--primary-container);color:var(--on-primary-container);display:flex;align-items:center;justify-content:center;font:500 12px var(--font-body)}
+
+#topctl{position:fixed;top:12px;right:16px;z-index:50;display:flex;gap:8px;align-items:center}
+#topctl select{font:500 12px var(--font-body);border:1px solid var(--outline);border-radius:var(--r-sm);padding:8px;background:var(--surface);color:var(--on-surface)}
+.ds-btn{font:500 12px var(--font-body);background:var(--surface);border:1px solid var(--primary);color:var(--primary);border-radius:var(--r-full);padding:8px 14px;cursor:pointer}
+#devToggle{font:500 12px var(--font-body);background:var(--surface);border:1px solid var(--outline);border-radius:var(--r-full);padding:8px 14px;cursor:pointer;color:var(--on-surface-variant)}
+#devToggle.on{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.sec-prompt{font:500 11px var(--font-body);border:1px solid var(--primary);background:var(--surface);color:var(--primary);border-radius:var(--r-full);padding:3px 10px;margin-left:12px;cursor:pointer;vertical-align:middle}
+body.dev [data-insp]:hover{outline:2px dashed var(--tertiary);outline-offset:3px;cursor:pointer}
+.insp-sel{outline:2px solid var(--primary)!important;outline-offset:3px}
+#inspector{position:fixed;top:0;right:0;width:340px;height:100vh;background:var(--surface);border-left:1px solid var(--outline-variant);box-shadow:var(--elev-2);transform:translateX(100%);transition:transform .28s var(--ease);z-index:49;overflow:auto;padding:58px 20px 40px;color:var(--on-surface)}
+body.inspecting #inspector{transform:translateX(0)}
+body.inspecting main{margin-right:340px}
+#inspector .iclose{position:absolute;top:16px;right:16px;border:none;background:none;font-size:18px;color:var(--on-surface-variant);cursor:pointer}
+#inspector .nm{font:500 20px var(--font-display);color:var(--primary)}
+#inspector .file{font:12px var(--font-mono);color:var(--on-surface-variant);margin-top:2px}
+#inspector .desc{font-size:13px;color:var(--on-surface-variant);line-height:1.6;margin-top:10px}
+#inspector h4{font:500 11px var(--font-body);letter-spacing:.6px;text-transform:uppercase;color:var(--outline);margin:20px 0 8px}
+.prop{padding:8px 0;border-bottom:1px solid var(--outline-variant)}.prop .pn{font:500 13px var(--font-mono)}.prop .pt{font:11px var(--font-mono);color:var(--tertiary)}.prop .pdef{font:11px var(--font-mono);color:var(--on-surface-variant)}
+.tok{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:8px;cursor:pointer}.tok:hover{background:var(--surface-container)}
+.tok .tsw{width:22px;height:22px;border-radius:6px;border:1px solid var(--outline-variant);flex:0 0 22px}.tok .tn{font:500 12px var(--font-mono)}.tok .tr{font-size:11px;color:var(--on-surface-variant)}.tok .tv{margin-left:auto;font:11px var(--font-mono);color:var(--on-surface-variant)}
+.metric{display:flex;justify-content:space-between;font:12px var(--font-mono);padding:5px 0;border-bottom:1px dashed var(--outline-variant)}.metric .mk{color:var(--on-surface-variant)}
+.copyprompt{width:100%;margin-top:16px;font:500 13px var(--font-body);background:var(--primary);color:var(--on-primary);border:none;border-radius:var(--r-full);padding:11px;cursor:pointer}
+.copied{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--inverse-surface);color:var(--inverse-on-surface);font-size:12px;padding:8px 16px;border-radius:var(--r-xs);opacity:0;transition:.2s;z-index:60;pointer-events:none}.copied.show{opacity:1}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-videocam" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10.5l6-3.5v10l-6-3.5"/></symbol>
+  <symbol id="i-videocam-off" viewBox="0 0 24 24"><path d="M10.7 6H14a2 2 0 0 1 2 2v3.3l1 1L22 7v10M16 16v0a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2"/><path d="M2 2l20 20"/></symbol>
+  <symbol id="i-flash" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="i-flash-off" viewBox="0 0 24 24"><path d="M12.4 3.2L13 2l-1 8h7l-2.2 2.9M8.2 8.4L4 14h7l-1 8 4.1-5.5"/><path d="M2 2l20 20"/></symbol>
+  <symbol id="i-cameraswitch" viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M9 11.5a3 3 0 0 1 5.3-1.5M15 13.5a3 3 0 0 1-5.3 1.5"/><path d="M14.5 8.5V10H13M9.5 16.5V15H11"/></symbol>
+  <symbol id="i-focus" viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4"/><path d="M11 19l-7-7 7-7"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-usb" viewBox="0 0 24 24"><path d="M12 2v16"/><circle cx="12" cy="19.5" r="2.5"/><path d="M12 14l-5-3V8M12 12l5-3V6"/><rect x="5.5" y="5.5" width="3" height="2.5"/><circle cx="17" cy="5" r="1.5"/><path d="M10 4.5L12 2l2 2.5"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 8.8a15 15 0 0 1 20 0M5 12.6a10 10 0 0 1 14 0M8.5 16.4a5 5 0 0 1 7 0"/><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M2 2l20 20M8.5 16.4a5 5 0 0 1 7 0M5 12.6a10 10 0 0 1 4.7-2.6M2 8.8a15 15 0 0 1 4.4-2.8M12.5 6a15 15 0 0 1 9.5 2.8M17 10.7a10 10 0 0 1 2 1.9"/><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h0"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h0"/></symbol>
+  <symbol id="i-warning" viewBox="0 0 24 24"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h0"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></symbol>
+  <symbol id="i-speed" viewBox="0 0 24 24"><path d="M4.9 19a9 9 0 1 1 14.2 0"/><path d="M12 14l4-5"/></symbol>
+  <symbol id="i-hd" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9v6M7 12h3M10 9v6M14 9v6h1.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 15.5 9z"/></symbol>
+  <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-more-v" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.9L12 17.8 5.8 21l1.2-6.9-5-4.9 6.9-1z"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></symbol>
+  <symbol id="i-brightness" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-dark" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+</svg>
+
+<div id="topctl">
+  <button class="ds-btn" onclick="copyFullSystem()">⤓ Install design system</button>
+  <select id="dirSel" aria-label="Direction"><option value="console">A · Console</option><option value="lens">B · Lens</option><option value="tally">C · Tally</option></select>
+  <select id="themeSel" aria-label="Theme"><option value="">Light</option><option value="dark">Dark</option></select>
+  <select id="langSel" aria-label="Copy-as-prompt target"></select>
+  <button id="devToggle" onclick="toggleDev()">◧ Dev Mode</button>
+</div>
+<aside id="inspector"><button class="iclose" onclick="closeInspector()">✕</button><div id="inspectorBody"></div></aside>
+<div class="copied" id="copied">Copied</div>
+
+<nav class="side">
+  <div class="brand"><svg class="ico"><use href="#i-videocam"/></svg>Phone Cam DS</div>
+  <a class="concept-link" href="concept.html">◳ &nbsp;Concept preview &nbsp;→</a>
+  <div class="grp">Foundations</div>
+  <a href="#colors">Color</a><a href="#type">Typography</a><a href="#shape">Shape</a><a href="#elevation">Elevation</a><a href="#states">State layers</a><a href="#spacing">Spacing</a><a href="#motion">Motion</a><a href="#icons">Icons</a>
+  <div class="grp">Actions</div>
+  <a href="#button">Buttons</a><a href="#iconbutton">Icon buttons</a><a href="#fab">FAB</a><a href="#segmented">Segmented buttons</a>
+  <div class="grp">Communication</div>
+  <a href="#badge">Badge</a><a href="#progress">Progress</a><a href="#snackbar">Snackbar</a><a href="#tooltip">Tooltip</a>
+  <div class="grp">Containment</div>
+  <a href="#card">Card</a><a href="#carousel">Carousel</a><a href="#divider">Divider</a><a href="#list">Lists</a><a href="#sheet">Bottom sheet</a><a href="#dialog">Dialog</a>
+  <div class="grp">Navigation</div>
+  <a href="#appbar">Top app bar</a><a href="#navbar">Navigation bar</a><a href="#navrail">Navigation rail</a><a href="#drawer">Navigation drawer</a><a href="#tabs">Tabs</a><a href="#search">Search</a><a href="#menu">Menu</a>
+  <div class="grp">Selection</div>
+  <a href="#checkbox">Checkbox</a><a href="#chip">Chips</a><a href="#radio">Radio button</a><a href="#switch">Switch</a><a href="#slider">Slider</a><a href="#datepicker">Date picker</a><a href="#timepicker">Time picker</a>
+  <div class="grp">Text inputs</div>
+  <a href="#textfield">Text field</a>
+  <div class="grp">Phone Cam extensions</div>
+  <a href="#status">Status pill</a><a href="#address">Address block</a><a href="#preview">Preview + camera controls</a><a href="#notification">Service notification</a>
+</nav>
+
+<main>
+  <header style="margin-bottom:36px"><div class="t-display-s">Phone Cam design system</div>
+    <p class="sec-desc" style="margin-top:8px">Material 3 structure, for Jetpack Compose. Colour roles come from Google's HCT algorithm (material-color-utilities), so they map 1:1 to <code>ColorScheme</code>; on Android 12+ dynamic color replaces them. Three candidate directions (top right) change only the token layer. Toggle <b>Dev Mode</b> to inspect a component; <b>Copy as prompt</b> gives an implementation brief.</p></header>
+
+  <!-- ================= FOUNDATIONS ================= -->
+  <section id="colors"><h2 class="sec">Color</h2><p class="sec-desc">M3 roles; every fill shows its <code>on-*</code> partner. <code>live</code> and <code>wait</code> are custom status colours harmonised to the seed (they keep their meaning under dynamic color). All on-pairs ≥ 4.5:1, checked by script for the 3 directions × light/dark.</p><div class="colors" id="colorGrid"></div></section>
+  <section id="type"><h2 class="sec">Typography</h2><p class="sec-desc">Roboto (Android's reading face), M3 type scale. Roboto Mono only for the PC address and the latency overlay (unambiguous digits).</p><div id="typeList"></div></section>
+  <section id="shape"><h2 class="sec">Shape</h2><p class="sec-desc">M3 shape scale; the direction changes the values (A medium, B extra-large, C small).</p><div class="stage" id="shapeList"></div></section>
+  <section id="elevation"><h2 class="sec">Elevation</h2><p class="sec-desc">Tonal first (surface containers); shadows only for things that float (FAB, menus, dialogs, snackbar).</p><div class="stage" id="elevList"></div></section>
+  <section id="states"><h2 class="sec">State layers</h2><p class="sec-desc">A currentColor layer over the component: hover 8%, focus 10% + 2dp ring, pressed 10%, dragged 16%. Disabled: content 38%, container 12%.</p>
+    <div class="stage"><div class="cell"><div class="stl sl">Enabled</div><div class="spec">0%</div></div><div class="cell"><div class="stl sl is-hover">Hover</div><div class="spec">8%</div></div><div class="cell"><div class="stl sl is-focus">Focus</div><div class="spec">10% + ring</div></div><div class="cell"><div class="stl sl is-pressed">Pressed</div><div class="spec">10%</div></div></div></section>
+  <section id="spacing"><h2 class="sec">Spacing</h2><p class="sec-desc">4dp grid; semantic roles related (8) &lt; section (24) &lt; major (32); gutter 24; touch target 48.</p><div id="spacingList"></div></section>
+  <section id="motion"><h2 class="sec">Motion</h2><p class="sec-desc">M3 standard easing <code>cubic-bezier(.2,0,0,1)</code> for most changes, emphasized decelerate for things entering (sheets, snackbar). 100 / 250 / 400 ms.</p></section>
+  <section id="icons"><h2 class="sec">Icons</h2><p class="sec-desc">Inline SVG sprite drawn in the Material Symbols Outlined style (2px stroke, round caps). In Compose: <code>Icons.Outlined.*</code> / <code>Icons.Rounded.*</code> from material-icons-extended.</p><div class="iconGrid" id="iconGrid"></div></section>
+
+  <!-- ================= ACTIONS ================= -->
+  <section id="button"><h2 class="sec">Buttons</h2><p class="sec-desc">Elevated, filled, filled tonal, outlined, text; enabled / hover / focus / pressed / disabled. Large (56dp) for the main action on Home.</p>
+    <div class="stage">
+      <div class="cell"><button class="btn btn-elevated sl" data-insp="button">Elevated</button><div class="spec">elevated</div></div>
+      <div class="cell"><button class="btn btn-filled sl" data-insp="button">Filled</button><div class="spec">filled</div></div>
+      <div class="cell"><button class="btn btn-tonal sl" data-insp="button">Tonal</button><div class="spec">filled-tonal</div></div>
+      <div class="cell"><button class="btn btn-outlined sl" data-insp="button">Outlined</button><div class="spec">outlined</div></div>
+      <div class="cell"><button class="btn btn-text sl" data-insp="button">Text</button><div class="spec">text</div></div>
+    </div>
+    <div class="stage" style="margin-top:12px">
+      <div class="cell"><button class="btn btn-filled sl is-hover" data-insp="button">Hover</button><div class="spec">hover</div></div>
+      <div class="cell"><button class="btn btn-filled sl is-focus" data-insp="button">Focus</button><div class="spec">focus</div></div>
+      <div class="cell"><button class="btn btn-filled sl is-pressed" data-insp="button">Pressed</button><div class="spec">pressed</div></div>
+      <div class="cell"><button class="btn btn-filled disabled" data-insp="button">Disabled</button><div class="spec">disabled</div></div>
+      <div class="cell"><button class="btn btn-filled btn-lg has-icon sl" data-insp="button"><svg class="ico ico--filled"><use href="#i-play"/></svg>Start streaming</button><div class="spec">large + icon</div></div>
+      <div class="cell"><button class="btn btn-outlined btn-lg has-icon sl" data-insp="button"><svg class="ico"><use href="#i-stop"/></svg>Stop streaming</button><div class="spec">large outlined</div></div>
+    </div></section>
+
+  <section id="iconbutton"><h2 class="sec">Icon buttons</h2><p class="sec-desc">Standard, filled, tonal, outlined; toggle selected / unselected. 40dp visual inside a 48dp target.</p>
+    <div class="stage">
+      <div class="cell"><button class="icon-btn sl" data-insp="iconbutton" aria-label="Settings"><svg class="ico"><use href="#i-settings"/></svg></button><div class="spec">standard</div></div>
+      <div class="cell"><button class="icon-btn filled sl" data-insp="iconbutton" aria-label="Copy"><svg class="ico"><use href="#i-copy"/></svg></button><div class="spec">filled</div></div>
+      <div class="cell"><button class="icon-btn tonal sl" data-insp="iconbutton" aria-label="Switch camera"><svg class="ico"><use href="#i-cameraswitch"/></svg></button><div class="spec">tonal</div></div>
+      <div class="cell"><button class="icon-btn outlined sl" data-insp="iconbutton" aria-label="Help"><svg class="ico"><use href="#i-help"/></svg></button><div class="spec">outlined</div></div>
+      <div class="cell"><button class="icon-btn filled toggle sl" data-insp="iconbutton" aria-label="Torch off"><svg class="ico"><use href="#i-flash-off"/></svg></button><div class="spec">toggle off</div></div>
+      <div class="cell"><button class="icon-btn filled toggle selected sl" data-insp="iconbutton" aria-label="Torch on"><svg class="ico"><use href="#i-flash"/></svg></button><div class="spec">toggle on</div></div>
+      <div class="cell"><button class="icon-btn disabled" data-insp="iconbutton" aria-label="Disabled"><svg class="ico"><use href="#i-flash"/></svg></button><div class="spec">disabled</div></div>
+    </div></section>
+
+  <section id="fab"><h2 class="sec">FAB</h2><p class="sec-desc">Regular, small, large, extended. Not used on Home (the panel button is the main action); kept for the catalogue.</p>
+    <div class="stage">
+      <div class="cell"><button class="fab small" data-insp="fab" aria-label="Add"><svg class="ico"><use href="#i-plus"/></svg></button><div class="spec">small</div></div>
+      <div class="cell"><button class="fab" data-insp="fab" aria-label="Start"><svg class="ico"><use href="#i-videocam"/></svg></button><div class="spec">regular</div></div>
+      <div class="cell"><button class="fab large" data-insp="fab" aria-label="Start"><svg class="ico"><use href="#i-videocam"/></svg></button><div class="spec">large</div></div>
+      <div class="cell"><button class="fab extended" data-insp="fab"><svg class="ico"><use href="#i-videocam"/></svg>Start</button><div class="spec">extended</div></div>
+    </div></section>
+
+  <section id="segmented"><h2 class="sec">Segmented buttons</h2><p class="sec-desc">Single-select (resolution, lens) and multi-select. Selected segment shows a check.</p>
+    <div class="stage">
+      <div class="cell"><div class="seg" data-insp="segmented"><span class="s">720p</span><span class="s sel"><svg class="ico"><use href="#i-check"/></svg>1080p</span></div><div class="spec">single</div></div>
+      <div class="cell"><div class="seg" data-insp="segmented"><span class="s sel"><svg class="ico"><use href="#i-check"/></svg>Back</span><span class="s">Front</span></div><div class="spec">single</div></div>
+      <div class="cell"><div class="seg" data-insp="segmented"><span class="s sel"><svg class="ico"><use href="#i-check"/></svg>Wi‑Fi</span><span class="s sel"><svg class="ico"><use href="#i-check"/></svg>USB</span><span class="s">Hotspot</span></div><div class="spec">multi</div></div>
+    </div></section>
+
+  <!-- ================= COMMUNICATION ================= -->
+  <section id="badge"><h2 class="sec">Badge</h2><p class="sec-desc">Small (dot) and large (number).</p>
+    <div class="stage">
+      <div class="cell"><span class="badge-host" data-insp="badge"><button class="icon-btn" aria-label="Notifications"><svg class="ico"><use href="#i-bell"/></svg></button><span class="badge dot"></span></span><div class="spec">small</div></div>
+      <div class="cell"><span class="badge-host" data-insp="badge"><button class="icon-btn" aria-label="Notifications"><svg class="ico"><use href="#i-bell"/></svg></button><span class="badge">3</span></span><div class="spec">large</div></div>
+    </div></section>
+
+  <section id="progress"><h2 class="sec">Progress indicators</h2><p class="sec-desc">Linear and circular, determinate and indeterminate (camera starting).</p>
+    <div class="stage">
+      <div class="cell" style="width:200px"><div class="progress-linear" data-insp="progress" style="width:200px"><div class="bar" style="width:60%"></div></div><div class="spec">linear 60%</div></div>
+      <div class="cell" style="width:200px"><div class="progress-linear indeterminate" data-insp="progress" style="width:200px"><div class="bar"></div></div><div class="spec">linear indeterminate</div></div>
+      <div class="cell"><svg class="progress-circular" data-insp="progress" viewBox="0 0 40 40"><circle class="track" cx="20" cy="20" r="16"/><circle class="ind" cx="20" cy="20" r="16" stroke-dasharray="70 101" transform="rotate(-90 20 20)"/></svg><div class="spec">circular 70%</div></div>
+      <div class="cell"><svg class="progress-circular indeterminate" data-insp="progress" viewBox="0 0 40 40"><circle class="ind" cx="20" cy="20" r="16" stroke-dasharray="30 101"/></svg><div class="spec">indeterminate</div></div>
+    </div></section>
+
+  <section id="snackbar"><h2 class="sec">Snackbar</h2><p class="sec-desc">With and without action.</p>
+    <div class="stage" style="flex-direction:column;align-items:flex-start">
+      <div class="snackbar" data-insp="snackbar"><span class="msg">Address copied</span></div>
+      <div class="snackbar" data-insp="snackbar"><span class="msg">Resolution changes on the next start</span><button class="btn btn-text">Restart now</button></div>
+    </div></section>
+
+  <section id="tooltip"><h2 class="sec">Tooltip</h2><p class="sec-desc">Plain (icon-button labels on long press) and rich.</p>
+    <div class="stage">
+      <span class="tooltip" data-insp="tooltip">Switch camera</span>
+      <div class="tooltip rich" data-insp="tooltip"><div class="tt">Capture to encoded</div>Time from the sensor exposure to the H.264 frame leaving the encoder. The rest of the delay is network, decode and OBS.<div style="margin-top:8px"><button class="btn btn-text" style="padding:0">Got it</button></div></div>
+    </div></section>
+
+  <!-- ================= CONTAINMENT ================= -->
+  <section id="card"><h2 class="sec">Card</h2><p class="sec-desc">Elevated, filled, outlined.</p>
+    <div class="stage">
+      <div class="card elevated" data-insp="card" style="width:220px"><div class="t-title-m">Elevated</div><div class="t-body-m muted">1080p · 30 fps · 10 Mbps</div></div>
+      <div class="card filled" data-insp="card" style="width:220px"><div class="t-title-m">Filled</div><div class="t-body-m muted">1080p · 30 fps · 10 Mbps</div></div>
+      <div class="card outlined" data-insp="card" style="width:220px"><div class="t-title-m">Outlined</div><div class="t-body-m muted">1080p · 30 fps · 10 Mbps</div></div>
+    </div></section>
+
+  <section id="carousel"><h2 class="sec">Carousel</h2><p class="sec-desc">Multi-browse: large, medium, small items. Not used yet (could hold setup tips).</p>
+    <div class="stage" style="display:block"><div class="carousel" data-insp="carousel"><div class="item l">1 · Install the OBS plugin</div><div class="item l">2 · Add a Phone Cam source</div><div class="item m">3 · Type the address</div><div class="item s"></div></div></div></section>
+
+  <section id="divider"><h2 class="sec">Divider</h2><p class="sec-desc">Full width, inset, middle inset.</p>
+    <div class="stage" style="flex-direction:column;align-items:stretch;gap:16px">
+      <div class="divider" data-insp="divider"></div><div class="divider inset" data-insp="divider"></div><div class="divider middle" data-insp="divider"></div>
+    </div></section>
+
+  <section id="list"><h2 class="sec">Lists</h2><p class="sec-desc">One-, two-, three-line items with leading icon/avatar and trailing text, control or chevron. Settings rows are list items.</p>
+    <div class="stage" style="display:block;padding:8px 0">
+      <div class="list" data-insp="list">
+        <div class="list-header">Video</div>
+        <div class="li sl"><span class="lead"><svg class="ico"><use href="#i-hd"/></svg></span><div class="txt"><div class="hl">Resolution</div></div><span class="trail">1080p<svg class="ico ico--sm"><use href="#i-chevron-right"/></svg></span></div>
+        <div class="li two sl"><span class="lead"><svg class="ico"><use href="#i-speed"/></svg></span><div class="txt"><div class="hl">Bitrate</div><div class="sup">10 Mbps · lower it if Wi‑Fi stutters</div></div><span class="trail">10 Mbps</span></div>
+        <div class="li three sl"><span class="lead avatar">PC</span><div class="txt"><div class="hl">Last viewer</div><div class="sup">192.168.1.31 over Wi‑Fi, connected for 42 min, 0 frames dropped.</div></div><span class="trail">14:02</span></div>
+        <div class="li disabled"><span class="lead"><svg class="ico"><use href="#i-timer"/></svg></span><div class="txt"><div class="hl">60 fps</div><div class="sup">Not supported by this camera</div></div><span class="switch disabled"></span></div>
+      </div></div></section>
+
+  <section id="sheet"><h2 class="sec">Bottom sheet</h2><p class="sec-desc">Standard and modal (with scrim). Could host "How to connect" help.</p>
+    <div class="stage" style="align-items:flex-end">
+      <div class="sheet" data-insp="sheet" style="width:320px"><div class="handle"></div><div class="list" style="background:transparent">
+        <div class="li"><span class="lead"><svg class="ico"><use href="#i-wifi"/></svg></span><div class="txt"><div class="hl">Connect over Wi‑Fi</div></div></div>
+        <div class="li"><span class="lead"><svg class="ico"><use href="#i-usb"/></svg></span><div class="txt"><div class="hl">Connect over USB</div></div></div></div></div>
+      <div class="scrim" style="padding:40px 20px 0;border-radius:var(--r-md)"><div class="sheet modal" data-insp="sheet" style="width:300px"><div class="handle"></div><div class="t-body-m" style="padding:0 24px 8px">Modal sheet over a scrim</div></div></div>
+    </div></section>
+
+  <section id="dialog"><h2 class="sec">Dialog</h2><p class="sec-desc">Basic (with optional hero icon) and full-screen.</p>
+    <div class="stage" style="align-items:flex-start">
+      <div class="dialog" data-insp="dialog" style="width:320px"><div class="d-icon"><svg class="ico"><use href="#i-videocam-off"/></svg></div><div class="d-title" style="text-align:center">Stop streaming?</div><div class="d-body">OBS will show the last frame until the source reconnects.</div><div class="d-actions"><button class="btn btn-text">Cancel</button><button class="btn btn-text">Stop</button></div></div>
+      <div class="dialog full" data-insp="dialog" style="width:320px;height:220px;outline:1px solid var(--outline-variant)"><div class="appbar"><button class="icon-btn nav" aria-label="Close"><svg class="ico"><use href="#i-close"/></svg></button><span class="ttl">Pairing code</span><button class="btn btn-text">Save</button></div><div style="padding:16px" class="t-body-m muted">Full-screen dialog for longer tasks.</div></div>
+    </div></section>
+
+  <!-- ================= NAVIGATION ================= -->
+  <section id="appbar"><h2 class="sec">Top app bar</h2><p class="sec-desc">Center-aligned, small, medium, large; flat at rest, surface-container when content scrolls under it.</p>
+    <div class="stage" style="flex-direction:column;align-items:stretch;gap:12px">
+      <div class="appbar center" data-insp="appbar"><button class="icon-btn nav" aria-label="Back"><svg class="ico"><use href="#i-back"/></svg></button><span class="ttl">Phone Cam</span><button class="icon-btn" aria-label="Settings"><svg class="ico"><use href="#i-settings"/></svg></button></div>
+      <div class="appbar scrolled" data-insp="appbar"><button class="icon-btn nav" aria-label="Back"><svg class="ico"><use href="#i-back"/></svg></button><span class="ttl">Settings</span><button class="icon-btn" aria-label="More"><svg class="ico"><use href="#i-more-v"/></svg></button></div>
+      <div class="appbar medium" data-insp="appbar"><div class="row"><button class="icon-btn nav" aria-label="Back"><svg class="ico"><use href="#i-back"/></svg></button><button class="icon-btn" aria-label="More"><svg class="ico"><use href="#i-more-v"/></svg></button></div><div class="big">Settings</div></div>
+      <div class="appbar large" data-insp="appbar"><div class="row"><button class="icon-btn nav" aria-label="Back"><svg class="ico"><use href="#i-back"/></svg></button><button class="icon-btn" aria-label="More"><svg class="ico"><use href="#i-more-v"/></svg></button></div><div class="big">Settings</div></div>
+    </div></section>
+
+  <section id="navbar"><h2 class="sec">Navigation bar</h2><p class="sec-desc">Bottom, 3-5 destinations. Not used (two screens only); kept for growth.</p>
+    <div class="stage" style="display:block;padding:0;overflow:hidden"><div class="navbar" data-insp="navbar">
+      <div class="ni sel"><span class="pill"><svg class="ico"><use href="#i-videocam"/></svg></span>Camera</div>
+      <div class="ni"><span class="pill"><svg class="ico"><use href="#i-history"/></svg></span>Sessions</div>
+      <div class="ni"><span class="pill"><svg class="ico"><use href="#i-settings"/></svg></span>Settings</div></div></div></section>
+
+  <section id="navrail"><h2 class="sec">Navigation rail</h2><p class="sec-desc">Landscape alternative to the navigation bar.</p>
+    <div class="stage" style="padding:0;overflow:hidden"><div class="navrail" data-insp="navrail"><button class="fab" aria-label="Start"><svg class="ico"><use href="#i-play"/></svg></button>
+      <div class="ni sel"><span class="pill"><svg class="ico"><use href="#i-videocam"/></svg></span>Camera</div><div class="ni"><span class="pill"><svg class="ico"><use href="#i-settings"/></svg></span>Settings</div></div></div></section>
+
+  <section id="drawer"><h2 class="sec">Navigation drawer</h2><p class="sec-desc">Standard and modal.</p>
+    <div class="stage" style="padding:0;overflow:hidden;align-items:stretch"><div class="drawer" data-insp="drawer"><div class="dh">Phone Cam</div>
+      <div class="di sel"><svg class="ico"><use href="#i-videocam"/></svg>Camera</div><div class="di"><svg class="ico"><use href="#i-settings"/></svg>Settings</div><div class="di"><svg class="ico"><use href="#i-help"/></svg>Help<span class="ct">2</span></div></div>
+      <div class="scrim" style="flex:1;padding:12px"><div class="drawer modal" data-insp="drawer" style="width:240px;border-radius:var(--r-lg)"><div class="di sel"><svg class="ico"><use href="#i-videocam"/></svg>Camera</div></div></div></div></section>
+
+  <section id="tabs"><h2 class="sec">Tabs</h2><p class="sec-desc">Primary (with icons) and secondary; fixed and scrollable.</p>
+    <div class="stage" style="flex-direction:column;align-items:stretch;gap:12px">
+      <div class="tabs with-icons" data-insp="tabs"><div class="tab sel"><svg class="ico"><use href="#i-wifi"/></svg>Wi‑Fi</div><div class="tab"><svg class="ico"><use href="#i-usb"/></svg>USB</div></div>
+      <div class="tabs secondary" data-insp="tabs"><div class="tab sel">Video</div><div class="tab">Camera</div><div class="tab">About</div></div>
+      <div class="tabs scrollable" data-insp="tabs"><div class="tab sel">Overview</div><div class="tab">Network</div><div class="tab">Encoder</div><div class="tab">Camera</div><div class="tab">Diagnostics</div></div>
+    </div></section>
+
+  <section id="search"><h2 class="sec">Search</h2><p class="sec-desc">Search bar and search view.</p>
+    <div class="stage" style="align-items:flex-start">
+      <div class="search" data-insp="search" style="width:320px"><svg class="ico"><use href="#i-search"/></svg><span class="q">Search settings</span></div>
+      <div class="search-view" data-insp="search" style="width:320px"><div class="search"><svg class="ico"><use href="#i-back"/></svg><span class="q" style="color:var(--on-surface)">bit</span><button class="icon-btn" aria-label="Clear"><svg class="ico"><use href="#i-close"/></svg></button></div>
+        <div class="li"><span class="lead"><svg class="ico"><use href="#i-speed"/></svg></span><div class="txt"><div class="hl">Bitrate</div></div></div></div>
+    </div></section>
+
+  <section id="menu"><h2 class="sec">Menu</h2><p class="sec-desc">Dropdown, with icons, selected item, trailing text.</p>
+    <div class="stage"><div class="menu" data-insp="menu" style="width:220px">
+      <div class="mi sl"><svg class="ico"><use href="#i-copy"/></svg>Copy address</div>
+      <div class="mi sel"><svg class="ico"><use href="#i-wifi"/></svg>Wi‑Fi<span class="kb">5050</span></div>
+      <div class="mi sl"><svg class="ico"><use href="#i-help"/></svg>Help</div></div></div></section>
+
+  <!-- ================= SELECTION ================= -->
+  <section id="checkbox"><h2 class="sec">Checkbox</h2><p class="sec-desc">Unchecked, checked, indeterminate, error, disabled.</p>
+    <div class="stage">
+      <div class="cell"><span class="check sl" data-insp="checkbox"><span class="box"></span></span><div class="spec">off</div></div>
+      <div class="cell"><span class="check on sl" data-insp="checkbox"><span class="box"><svg class="ico"><use href="#i-check"/></svg></span></span><div class="spec">on</div></div>
+      <div class="cell"><span class="check ind sl" data-insp="checkbox"><span class="box"><svg class="ico"><use href="#i-minus"/></svg></span></span><div class="spec">indeterminate</div></div>
+      <div class="cell"><span class="check err" data-insp="checkbox"><span class="box"></span></span><div class="spec">error</div></div>
+      <div class="cell"><span class="check on disabled" data-insp="checkbox"><span class="box"><svg class="ico"><use href="#i-check"/></svg></span></span><div class="spec">disabled</div></div>
+    </div></section>
+
+  <section id="chip"><h2 class="sec">Chips</h2><p class="sec-desc">Assist, filter, input, suggestion; plus the on-video zoom chips (fixed scrim + white, whatever the theme).</p>
+    <div class="stage">
+      <div class="cell"><span class="chip assist has-lead sl" data-insp="chip"><svg class="ico"><use href="#i-copy"/></svg>Copy address</span><div class="spec">assist</div></div>
+      <div class="cell"><span class="chip sl" data-insp="chip">Back camera</span><div class="spec">filter off</div></div>
+      <div class="cell"><span class="chip sel has-lead sl" data-insp="chip"><svg class="ico"><use href="#i-check"/></svg>Wi‑Fi</span><div class="spec">filter on</div></div>
+      <div class="cell"><span class="chip input has-lead has-trail sl" data-insp="chip"><span class="av">PC</span>192.168.1.31<svg class="ico"><use href="#i-close"/></svg></span><div class="spec">input</div></div>
+      <div class="cell"><span class="chip sl" data-insp="chip">Lower bitrate</span><div class="spec">suggestion</div></div>
+      <div class="cell"><span class="chip disabled" data-insp="chip">60 fps</span><div class="spec">disabled</div></div>
+    </div>
+    <div class="stage dark-video" style="margin-top:12px">
+      <div class="cell"><span class="chip on-video" data-insp="chip">0.6×</span></div><div class="cell"><span class="chip on-video sel" data-insp="chip">1×</span></div><div class="cell"><span class="chip on-video" data-insp="chip">2×</span></div>
+    </div></section>
+
+  <section id="radio"><h2 class="sec">Radio button</h2><p class="sec-desc">Selected, unselected, disabled.</p>
+    <div class="stage">
+      <div class="cell"><span class="radio on" data-insp="radio"><span class="o"></span></span><div class="spec">on</div></div>
+      <div class="cell"><span class="radio" data-insp="radio"><span class="o"></span></span><div class="spec">off</div></div>
+      <div class="cell"><span class="radio on disabled" data-insp="radio"><span class="o"></span></span><div class="spec">disabled</div></div>
+    </div></section>
+
+  <section id="switch"><h2 class="sec">Switch</h2><p class="sec-desc">On, off, disabled.</p>
+    <div class="stage">
+      <div class="cell"><span class="switch on" data-insp="switch"></span><div class="spec">on</div></div>
+      <div class="cell"><span class="switch" data-insp="switch"></span><div class="spec">off</div></div>
+      <div class="cell"><span class="switch disabled" data-insp="switch"></span><div class="spec">disabled</div></div>
+    </div></section>
+
+  <section id="slider"><h2 class="sec">Slider</h2><p class="sec-desc">Continuous and discrete (ticks), single and range; value label while dragging.</p>
+    <div class="stage" style="gap:48px;padding-top:48px">
+      <div class="cell"><div class="slider" data-insp="slider" style="width:220px"><div class="track"></div><div class="fill" style="left:0;width:44%"></div><div class="thumb" style="left:44%"></div><div class="val" style="left:44%">10</div></div><div class="spec">continuous · bitrate</div></div>
+      <div class="cell"><div class="slider" data-insp="slider" style="width:220px"><div class="track"></div><div class="fill" style="left:0;width:50%"></div><div class="tick on" style="left:25%"></div><div class="tick" style="left:75%"></div><div class="thumb" style="left:50%"></div></div><div class="spec">discrete</div></div>
+      <div class="cell"><div class="slider" data-insp="slider" style="width:220px"><div class="track"></div><div class="fill" style="left:20%;width:50%"></div><div class="thumb" style="left:20%"></div><div class="thumb" style="left:70%"></div></div><div class="spec">range</div></div>
+    </div></section>
+
+  <section id="datepicker"><h2 class="sec">Date picker</h2><p class="sec-desc">Docked/modal calendar. Not used by the app; catalogue completeness.</p>
+    <div class="stage"><div class="picker" data-insp="datepicker"><div class="ph">Select date</div><div class="pv">Thu, Nov 19</div><div class="divider" style="margin-bottom:8px"></div>
+      <div class="cal" id="cal"></div><div class="d-actions" style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px"><button class="btn btn-text">Cancel</button><button class="btn btn-text">OK</button></div></div></div></section>
+
+  <section id="timepicker"><h2 class="sec">Time picker</h2><p class="sec-desc">Dial with hour/minute fields. Not used by the app.</p>
+    <div class="stage"><div class="picker" data-insp="timepicker"><div class="ph">Select time</div>
+      <div class="clockdisp"><span class="cd sel">14</span><span class="t-display-m">:</span><span class="cd">05</span></div>
+      <div class="clockface" id="clock"></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px"><button class="btn btn-text">Cancel</button><button class="btn btn-text">OK</button></div></div></div></section>
+
+  <!-- ================= TEXT INPUTS ================= -->
+  <section id="textfield"><h2 class="sec">Text field</h2><p class="sec-desc">Filled and outlined; empty, focused, filled, error, disabled; leading/trailing icons, helper and error text.</p>
+    <div class="stage" style="align-items:flex-start">
+      <div class="tf v-filled" data-insp="textfield"><div class="box"><span class="lbl">Device name</span></div><div class="help">Shown in OBS</div></div>
+      <div class="tf v-filled focused filled-val" data-insp="textfield"><div class="box"><span class="lbl">Device name</span><span class="val">Galaxy A05</span></div><div class="help">Shown in OBS</div></div>
+      <div class="tf v-filled error filled-val" data-insp="textfield"><div class="box"><span class="lbl">Port</span><span class="val">80</span><svg class="ico trail"><use href="#i-warning"/></svg></div><div class="help">Use a port from 1024 to 65535</div></div>
+      <div class="tf v-outlined" data-insp="textfield"><div class="box has-lead"><svg class="ico"><use href="#i-lock"/></svg><span class="lbl">Pairing code</span></div></div>
+      <div class="tf v-outlined filled-val" data-insp="textfield"><div class="box"><span class="lbl">Port</span><span class="val">5050</span></div></div>
+      <div class="tf v-outlined disabled filled-val" data-insp="textfield"><div class="box"><span class="lbl">Raw port</span><span class="val">5051</span></div><div class="help">Fixed</div></div>
+    </div></section>
+
+  <!-- ================= EXTENSIONS ================= -->
+  <section id="status"><h2 class="sec">Status pill</h2><p class="sec-desc">Extension. The app's "tally light": stopped, waiting for OBS, live, error. Colour + dot + words (never colour alone). On video: fixed scrim.</p>
+    <div class="stage">
+      <span class="status off" data-insp="status"><span class="dot"></span>Stopped</span>
+      <span class="status wait" data-insp="status"><span class="dot"></span>Waiting for OBS</span>
+      <span class="status live" data-insp="status"><span class="dot"></span>Live in OBS</span>
+      <span class="status err" data-insp="status"><span class="dot"></span>Camera busy</span>
+    </div>
+    <div class="stage dark-video" style="margin-top:12px"><span class="status on-video" data-insp="status"><span class="dot"></span>Live</span></div></section>
+
+  <section id="address"><h2 class="sec">Address block</h2><p class="sec-desc">Extension. The IP to type in OBS, monospace, with a copy button; port and network on the next line.</p>
+    <div class="stage"><div class="address" data-insp="address" style="width:260px"><div class="t-overline">Type this in OBS</div>
+      <div class="row" style="justify-content:space-between"><span class="ip">192.168.1.24</span><button class="icon-btn" aria-label="Copy address"><svg class="ico ico--sm"><use href="#i-copy"/></svg></button></div>
+      <span class="t-body-s muted">Port 5050 · PC on the same Wi‑Fi</span></div></div></section>
+
+  <section id="preview"><h2 class="sec">Preview + camera controls</h2><p class="sec-desc">Extension. 16:9 picture, never cropped; controls on fixed dark scrims in the letterbox; tap-to-focus ring; optional latency overlay in mono.</p>
+    <div class="stage dark-video"><div class="preview" data-insp="preview" style="width:480px;height:270px"><div class="ph-img">Camera preview (placeholder)</div><div class="focus" style="left:200px;top:90px"></div>
+      <div class="overlay-tl"><span class="status on-video"><span class="dot"></span>Live</span></div>
+      <div class="overlay-r"><button class="icon-btn on-video selected" aria-label="Torch"><svg class="ico ico--sm"><use href="#i-flash"/></svg></button><button class="icon-btn on-video" aria-label="Switch camera"><svg class="ico ico--sm"><use href="#i-cameraswitch"/></svg></button></div>
+      <div class="overlay-bl"><div class="latency"><span>capture→encoded 113 ms</span><span>9.8 Mbps · 0 dropped</span></div></div></div></div></section>
+
+  <section id="notification"><h2 class="sec">Service notification</h2><p class="sec-desc">Extension. Foreground-service notification (ongoing, silent), with a Stop action. Rendered by the system; this shows the content.</p>
+    <div class="stage"><div class="notif" data-insp="notification"><div class="ic"><svg class="ico"><use href="#i-videocam"/></svg></div><div class="nb"><div class="nt">Phone Cam · Live in OBS</div><div class="ns">1080p · 30 fps · 192.168.1.24:5050</div><div class="na"><button class="btn btn-text">Stop</button></div></div></div></div></section>
+</main>
+
+<script>
+/* ===== Foundations data ===== */
+const COLOR_ROLES=['primary','primary-container','secondary','secondary-container','tertiary','tertiary-container','error','error-container','live','live-container','wait','wait-container','surface','surface-container-lowest','surface-container-low','surface-container','surface-container-high','surface-container-highest','surface-variant','inverse-surface','outline','outline-variant','background','scrim'];
+function cssv(n){return getComputedStyle(document.documentElement).getPropertyValue('--'+n).trim();}
+function onOf(n){const map={'surface-variant':'on-surface-variant','inverse-surface':'inverse-on-surface','background':'on-background'};
+  if(map[n])return map[n]; if(n.startsWith('surface')||n.startsWith('outline')||n==='scrim')return 'on-surface'; return 'on-'+n;}
+function drawColors(){colorGrid.innerHTML=COLOR_ROLES.map(n=>{const on=onOf(n);const fg=n.startsWith('outline')||n==='scrim'?cssv('surface'):cssv(on);
+  return `<div class="sw"><div class="c" style="background:var(--${n});color:${fg}">${n.startsWith('outline')||n==='scrim'?'':'on: '+on}</div><div class="m"><div class="n">${n}</div><div class="v">${cssv(n)}</div></div></div>`}).join('');}
+drawColors();
+document.addEventListener('change',e=>{if(e.target.id==='themeSel'||e.target.id==='dirSel')setTimeout(drawColors,0);});
+const TYPE=[['t-display-l','Display L · 400 57/64'],['t-display-m','Display M · 400 45/52'],['t-display-s','Display S · 400 36/44'],['t-headline-l','Headline L · 400 32/40'],['t-headline-m','Headline M · 400 28/36'],['t-headline-s','Headline S · 400 24/32'],['t-title-l','Title L · 400 22/28'],['t-title-m','Title M · 500 16/24'],['t-title-s','Title S · 500 14/20'],['t-body-l','Body L · 400 16/24'],['t-body-m','Body M · 400 14/20'],['t-body-s','Body S · 400 12/16'],['t-label-l','Label L · 500 14/20'],['t-label-m','Label M · 500 12/16'],['t-label-s','Label S · 500 11/16']];
+const SAMPLE={'t-display-l':'Live in OBS','t-display-m':'Live in OBS','t-display-s':'Live in OBS','t-headline-l':'Use this phone as your OBS camera','t-headline-m':'Use this phone as your OBS camera','t-headline-s':'Use this phone as your OBS camera','t-title-l':'Settings','t-title-m':'Ready when you are','t-title-s':'Resolution','t-body-l':'Start the camera, then add a Phone Cam source in OBS.','t-body-m':'Keeps streaming with the screen locked.','t-body-s':'Port 5050 · PC on the same Wi‑Fi','t-label-l':'Start streaming','t-label-m':'Frame rate','t-label-s':'1080p'};
+typeList.innerHTML=TYPE.map(([n,m])=>`<div class="typerow"><div class="tk">${m}</div><div class="${n}">${SAMPLE[n]}</div></div>`).join('')+`<div class="typerow"><div class="tk">Mono · 500 28/36</div><div class="address"><span class="ip">192.168.137.150</span></div></div>`;
+shapeList.innerHTML=['none','xs','sm','md','lg','xl','full'].map(k=>`<div class="cell"><div class="shape" style="border-radius:var(--r-${k})">r-${k}</div><div class="spec">${{none:'none',xs:'extra-small',sm:'small',md:'medium',lg:'large',xl:'extra-large',full:'full'}[k]}</div></div>`).join('');
+elevList.innerHTML=[0,1,2,3,4,5].map(k=>`<div class="elev" style="box-shadow:var(--elev-${k})">level ${k}</div>`).join('');
+const SPACING=[['sp-4',4],['sp-8 · gap-related',8],['sp-12',12],['sp-16',16],['sp-20',20],['sp-24 · section/gutter',24],['sp-32 · gap-major',32],['sp-48 · target-min',48],['sp-64',64]];
+spacingList.innerHTML=SPACING.map(([n,v])=>`<div class="sprow"><div class="lbl">${n} · ${v}dp</div><div class="bar" style="width:${v*4}px"></div></div>`).join('');
+const ICONS=[...document.querySelectorAll('symbol')].map(s=>s.id.slice(2));
+iconGrid.innerHTML=ICONS.map(n=>`<div class="it"><svg class="ico ico--lg"><use href="#i-${n}"/></svg><div class="nm">${n}</div></div>`).join('');
+/* calendar + clock specimens */
+(function(){let h='';['S','M','T','W','T','F','S'].forEach(d=>h+=`<span class="h">${d}</span>`);for(let i=0;i<0;i++)h+='<span></span>';
+ for(let d=1;d<=30;d++)h+=`<span class="d${d===19?' sel':''}${d===24?' today':''}">${d}</span>`;cal.innerHTML=h;
+ let c='';for(let i=1;i<=12;i++){const a=(i/12)*2*Math.PI;const x=128+100*Math.sin(a)-14,y=128-100*Math.cos(a)-14;c+=`<span style="position:absolute;left:${x}px;top:${y}px;width:28px;height:28px;text-align:center;line-height:28px;${i===2?'background:var(--primary);color:var(--on-primary);border-radius:50%;':''}">${i}</span>`;}
+ c+=`<span style="position:absolute;left:128px;top:128px;width:2px;height:100px;background:var(--primary);transform-origin:top;transform:rotate(-120deg)"></span>`;clock.innerHTML=c;})();
+
+/* ===== SPECS: one entry per component. Token values are read live, so they follow the direction. ===== */
+const T=(r,n)=>({r,n,get v(){return cssv(n)||n},get c(){const v=cssv(n);return v.startsWith('#')?v:undefined}});
+const SPECS={
+ button:{name:'Button',file:'ui/components (Material3 Button / FilledTonalButton / OutlinedButton / TextButton / ElevatedButton)',desc:'Common buttons: elevated, filled, filled-tonal, outlined, text. Large size (56dp, title-m label, 24dp icon) for the Home primary action: Start = filled, Stop = outlined.',
+  props:[{n:'text',t:'String'},{n:'onClick',t:'() -> Unit'},{n:'variant',t:'elevated|filled|tonal|outlined|text',def:'filled'},{n:'icon',t:'ImageVector?'},{n:'size',t:'regular|large',def:'regular'},{n:'enabled',t:'Boolean',def:'true'}],
+  tokens:[T('filled container','primary'),T('filled label','on-primary'),T('tonal container','secondary-container'),T('tonal label','on-secondary-container'),T('outline','outline'),T('label type','font-body')],
+  metrics:[['height','40 (large 56)'],['radius','full'],['padding','h 24, 16 with icon'],['icon','18 (large 24)'],['disabled','content 38%, container 12%']]},
+ iconbutton:{name:'Icon button',file:'ui/components (IconButton / FilledIconButton / FilledTonalIconButton / OutlinedIconButton / IconToggleButton)',desc:'Standard, filled, tonal, outlined, and toggle (selected/unselected). Always has a contentDescription. 40dp visual in a 48dp target.',
+  props:[{n:'icon',t:'ImageVector'},{n:'contentDescription',t:'String'},{n:'variant',t:'standard|filled|tonal|outlined',def:'standard'},{n:'checked',t:'Boolean?'},{n:'onClick',t:'() -> Unit'}],
+  tokens:[T('standard icon','on-surface-variant'),T('filled container','primary'),T('tonal container','secondary-container'),T('outline','outline')],metrics:[['target','48'],['container','40'],['icon','24']]},
+ fab:{name:'FAB',file:'ui/components (FloatingActionButton / SmallFloatingActionButton / LargeFloatingActionButton / ExtendedFloatingActionButton)',desc:'Regular, small, large, extended. Not used on Home.',
+  props:[{n:'icon',t:'ImageVector'},{n:'text',t:'String?'},{n:'size',t:'small|regular|large',def:'regular'}],tokens:[T('container','primary-container'),T('content','on-primary-container'),T('elevation','elev-3')],metrics:[['size','40 / 56 / 96'],['radius','md / lg / xl']]},
+ segmented:{name:'Segmented buttons',file:'ui/components (SingleChoiceSegmentedButtonRow / MultiChoiceSegmentedButtonRow)',desc:'Single choice for resolution, frame rate, lens. Selected segment = secondary-container with a check icon.',
+  props:[{n:'options',t:'List<T>'},{n:'selected',t:'T | Set<T>'},{n:'onSelect',t:'(T) -> Unit'},{n:'label',t:'(T) -> String'}],tokens:[T('selected container','secondary-container'),T('selected content','on-secondary-container'),T('outline','outline')],metrics:[['height','40'],['radius','full (outer)'],['check icon','18']]},
+ badge:{name:'Badge',file:'ui/components (BadgedBox + Badge)',desc:'Small dot and large number badge.',props:[{n:'count',t:'Int?'}],tokens:[T('container','error'),T('content','on-error')],metrics:[['dot','6'],['large','16 high, min 16 wide']]},
+ progress:{name:'Progress indicators',file:'ui/components (LinearProgressIndicator / CircularProgressIndicator)',desc:'Linear and circular, determinate and indeterminate. Circular indeterminate while the camera opens.',props:[{n:'progress',t:'Float?',def:'null = indeterminate'}],tokens:[T('indicator','primary'),T('track','secondary-container')],metrics:[['linear height','4'],['circular','40, stroke 4']]},
+ snackbar:{name:'Snackbar',file:'ui/components (SnackbarHost + Snackbar)',desc:'Short feedback ("Address copied") and with action ("Restart now").',props:[{n:'message',t:'String'},{n:'actionLabel',t:'String?'}],tokens:[T('container','inverse-surface'),T('text','inverse-on-surface'),T('action','inverse-primary')],metrics:[['min height','48'],['radius','xs']]},
+ tooltip:{name:'Tooltip',file:'ui/components (PlainTooltip / RichTooltip in TooltipBox)',desc:'Plain for icon-button labels, rich for explanations (latency).',props:[{n:'text',t:'String'},{n:'title',t:'String?'},{n:'action',t:'String?'}],tokens:[T('plain container','inverse-surface'),T('rich container','surface-container'),T('rich text','on-surface-variant')],metrics:[['plain radius','xs'],['rich radius','md'],['rich max width','312']]},
+ card:{name:'Card',file:'ui/components (ElevatedCard / Card / OutlinedCard)',desc:'Elevated, filled, outlined containers.',props:[{n:'variant',t:'elevated|filled|outlined',def:'filled'},{n:'onClick',t:'(() -> Unit)?'}],tokens:[T('elevated','surface-container-low'),T('filled','surface-container-highest'),T('outlined border','outline-variant')],metrics:[['radius','md'],['padding','16']]},
+ carousel:{name:'Carousel',file:'ui/components (HorizontalMultiBrowseCarousel)',desc:'Multi-browse items (large/medium/small). Reserved for setup tips.',props:[{n:'items',t:'List<Item>'}],tokens:[T('item','surface-container-highest')],metrics:[['radius','xl'],['gap','8']]},
+ divider:{name:'Divider',file:'ui/components (HorizontalDivider)',desc:'Full width, inset (16), middle inset.',props:[{n:'inset',t:'none|start|middle',def:'none'}],tokens:[T('color','outline-variant')],metrics:[['thickness','1']]},
+ list:{name:'Lists',file:'ui/components (ListItem)',desc:'One/two/three-line items; leading icon or avatar; trailing text, switch, segmented control or chevron. Settings rows. Section header in primary, label style.',
+  props:[{n:'headline',t:'String'},{n:'supporting',t:'String?'},{n:'leading',t:'@Composable?'},{n:'trailing',t:'@Composable?'},{n:'onClick',t:'(() -> Unit)?'}],tokens:[T('container','surface'),T('headline','on-surface'),T('supporting','on-surface-variant'),T('section header','primary')],metrics:[['height','56 / 72 / 88'],['padding','start 16, end 24'],['icon gap','16']]},
+ sheet:{name:'Bottom sheet',file:'ui/components (ModalBottomSheet / BottomSheetScaffold)',desc:'Standard and modal, drag handle.',props:[{n:'onDismiss',t:'() -> Unit'}],tokens:[T('container','surface-container-low'),T('scrim','scrim')],metrics:[['top radius','xl'],['handle','32 x 4']]},
+ dialog:{name:'Dialog',file:'ui/components (AlertDialog / Dialog full-screen)',desc:'Basic with optional hero icon; full-screen for longer tasks.',props:[{n:'title',t:'String'},{n:'text',t:'String'},{n:'confirm',t:'String'},{n:'dismiss',t:'String?'},{n:'icon',t:'ImageVector?'}],tokens:[T('container','surface-container-high'),T('title','on-surface'),T('body','on-surface-variant'),T('icon','secondary')],metrics:[['radius','xl'],['padding','24'],['min width','280']]},
+ appbar:{name:'Top app bar',file:'ui/components (CenterAlignedTopAppBar / TopAppBar / MediumTopAppBar / LargeTopAppBar)',desc:'Flat at rest, surface-container when scrolled. Settings uses the small one.',props:[{n:'title',t:'String'},{n:'navigationIcon',t:'@Composable?'},{n:'actions',t:'@Composable RowScope'}],tokens:[T('container','surface'),T('scrolled','surface-container'),T('title','on-surface'),T('actions','on-surface-variant')],metrics:[['height','64 (medium 112, large 152)'],['title','title-l']]},
+ navbar:{name:'Navigation bar',file:'ui/components (NavigationBar)',desc:'3-5 destinations, active pill.',props:[{n:'items',t:'List<Destination>'},{n:'selected',t:'Destination'}],tokens:[T('container','surface-container'),T('active pill','secondary-container')],metrics:[['height','80'],['pill','64 x 32']]},
+ navrail:{name:'Navigation rail',file:'ui/components (NavigationRail)',desc:'Landscape navigation with optional FAB.',props:[{n:'items',t:'List<Destination>'}],tokens:[T('container','surface'),T('active pill','secondary-container')],metrics:[['width','80'],['pill','56 x 32']]},
+ drawer:{name:'Navigation drawer',file:'ui/components (PermanentNavigationDrawer / ModalNavigationDrawer)',desc:'Standard and modal.',props:[{n:'items',t:'List<Destination>'}],tokens:[T('container','surface-container-low'),T('active','secondary-container')],metrics:[['width','300'],['item height','56']]},
+ tabs:{name:'Tabs',file:'ui/components (PrimaryTabRow / SecondaryTabRow / ScrollableTabRow)',desc:'Primary (indicator under content, optional icons) and secondary (full-width indicator); fixed and scrollable.',props:[{n:'tabs',t:'List<String>'},{n:'selected',t:'Int'}],tokens:[T('active','primary'),T('inactive','on-surface-variant'),T('divider','surface-variant')],metrics:[['height','48 (64 with icon)'],['indicator','3 primary / 2 secondary']]},
+ search:{name:'Search',file:'ui/components (SearchBar / DockedSearchBar)',desc:'Search bar and expanded search view.',props:[{n:'query',t:'String'},{n:'onQueryChange',t:'(String) -> Unit'}],tokens:[T('container','surface-container-high'),T('placeholder','on-surface-variant')],metrics:[['height','56'],['radius','full']]},
+ menu:{name:'Menu',file:'ui/components (DropdownMenu + DropdownMenuItem)',desc:'Dropdown with leading icons and trailing text.',props:[{n:'expanded',t:'Boolean'},{n:'items',t:'List<MenuItem>'}],tokens:[T('container','surface-container'),T('selected','secondary-container')],metrics:[['item height','48'],['radius','xs'],['elevation','2']]},
+ checkbox:{name:'Checkbox',file:'ui/components (Checkbox / TriStateCheckbox)',desc:'Off, on, indeterminate, error, disabled.',props:[{n:'state',t:'On|Off|Indeterminate'},{n:'isError',t:'Boolean',def:'false'}],tokens:[T('checked','primary'),T('check mark','on-primary'),T('unchecked outline','on-surface-variant'),T('error','error')],metrics:[['box','18'],['target','48']]},
+ chip:{name:'Chips',file:'ui/components (AssistChip / FilterChip / InputChip / SuggestionChip)',desc:'Assist, filter, input, suggestion; disabled. On-video variant for zoom (fixed scrim, white).',props:[{n:'label',t:'String'},{n:'selected',t:'Boolean?'},{n:'leadingIcon',t:'ImageVector?'}],tokens:[T('outline','outline'),T('selected','secondary-container'),T('on selected','on-secondary-container'),T('on-video scrim','video-scrim')],metrics:[['height','32'],['radius','sm (on-video full)']]},
+ radio:{name:'Radio button',file:'ui/components (RadioButton)',desc:'Selected, unselected, disabled.',props:[{n:'selected',t:'Boolean'}],tokens:[T('selected','primary'),T('unselected','on-surface-variant')],metrics:[['size','20'],['target','48']]},
+ switch:{name:'Switch',file:'ui/components (Switch)',desc:'On/off, disabled. Settings toggles (latency overlay).',props:[{n:'checked',t:'Boolean'},{n:'onCheckedChange',t:'(Boolean) -> Unit'}],tokens:[T('track on','primary'),T('thumb on','on-primary'),T('track off','surface-container-highest'),T('thumb/outline off','outline')],metrics:[['track','52 x 32'],['thumb','16 off / 24 on']]},
+ slider:{name:'Slider',file:'ui/components (Slider / RangeSlider)',desc:'Continuous (bitrate 2-20 Mbps), discrete with ticks, range; value label while dragging.',props:[{n:'value',t:'Float'},{n:'valueRange',t:'ClosedFloatingPointRange'},{n:'steps',t:'Int',def:'0'}],tokens:[T('active track','primary'),T('inactive track','secondary-container'),T('value label','inverse-surface')],metrics:[['track','4 (M3 expressive: 16)'],['handle','4 x 44']]},
+ datepicker:{name:'Date picker',file:'ui/components (DatePicker / DatePickerDialog)',desc:'Calendar; not used by the app.',props:[{n:'state',t:'DatePickerState'}],tokens:[T('container','surface-container-high'),T('selected day','primary'),T('today ring','primary')],metrics:[['width','328'],['day','40']]},
+ timepicker:{name:'Time picker',file:'ui/components (TimePicker / TimeInput)',desc:'Dial and input; not used by the app.',props:[{n:'state',t:'TimePickerState'}],tokens:[T('container','surface-container-high'),T('selected field','primary-container'),T('dial','surface-container-highest')],metrics:[['dial','256'],['field','96 x 80']]},
+ textfield:{name:'Text field',file:'ui/components (TextField / OutlinedTextField)',desc:'Filled and outlined; empty/focused/filled/error/disabled; label, helper, error, leading/trailing icons.',props:[{n:'value',t:'String'},{n:'label',t:'String'},{n:'supportingText',t:'String?'},{n:'isError',t:'Boolean',def:'false'}],tokens:[T('filled container','surface-container-highest'),T('focused','primary'),T('outline','outline'),T('error','error')],metrics:[['height','56'],['filled radius','xs top'],['outlined radius','xs']]},
+ status:{name:'Status pill',file:'ui/home/StatusPill.kt',desc:'Extension: the tally light. Stopped (neutral), waiting (wait-container), live (live-container + glowing dot), error (error-container). Dot + words, never colour alone. On-video variant uses the fixed scrim.',
+  props:[{n:'state',t:'Stopped|Waiting|Live|Error'},{n:'text',t:'String'},{n:'onVideo',t:'Boolean',def:'false'}],tokens:[T('live','live-container'),T('on live','on-live-container'),T('live dot','live'),T('waiting','wait-container'),T('on waiting','on-wait-container'),T('stopped','surface-container-highest')],metrics:[['height','32'],['radius','full'],['dot','8, live adds 3dp halo']]},
+ address:{name:'Address block',file:'ui/home/AddressBlock.kt',desc:'Extension: overline, IP in Roboto Mono 28/36 (tabular), copy icon button (snackbar "Address copied"), supporting line with port + network.',
+  props:[{n:'ip',t:'String'},{n:'port',t:'Int'},{n:'network',t:'Wi-Fi|Hotspot|None'},{n:'onCopy',t:'() -> Unit'}],tokens:[T('ip','on-surface'),T('supporting','on-surface-variant'),T('mono font','font-mono')],metrics:[['ip type','mono 500 28/36'],['copy target','48']]},
+ preview:{name:'Preview + camera controls',file:'ui/home/CameraPreview.kt',desc:'Extension: 16:9 picture fitted (never cropped) in a black area; status, torch, lens switch in the top letterbox, zoom chips in the bottom one; tap-to-focus ring 72dp; latency overlay (mono 12/16) bottom-left when enabled.',
+  props:[{n:'surface',t:'SurfaceTexture'},{n:'torchOn',t:'Boolean'},{n:'zoom',t:'Float'},{n:'zoomStops',t:'List<Float>'},{n:'showLatency',t:'Boolean'},{n:'onTapFocus',t:'(Offset) -> Unit'}],tokens:[T('background','video-bg'),T('control scrim','video-scrim'),T('control content','on-video')],metrics:[['aspect','16:9'],['control','40 visual / 48 target'],['focus ring','72, radius sm, 2 stroke']]},
+ notification:{name:'Service notification',file:'service/StreamNotification.kt',desc:'Extension: ongoing, silent, low-importance channel "Streaming". Title "Phone Cam · <state>", text "<res> · <fps> fps · <ip>:<port>", one action "Stop". Tapping opens the app.',
+  props:[{n:'state',t:'Waiting|Live'},{n:'detail',t:'String'}],tokens:[T('small icon tint','primary')],metrics:[['actions','1 (Stop)'],['category','CATEGORY_SERVICE']]},
+};
+</script>
+<script>
+/* ===== Copy-as-prompt — per component + one "Install design system" prompt =====
+   Every prompt is written to ADD-if-missing OR UPDATE-in-place-if-it-already-exists (the common
+   case is changing an existing system, not greenfield). No default framework: REORDER LANGS so the
+   user's stated target is FIRST; if none was given, leave order as-is — do NOT assume Flutter. */
+const LANGS=['Jetpack Compose (Kotlin)','Android Views (Kotlin + XML)','Flutter (Dart)','React Native','SwiftUI','HTML + CSS'];
+let promptLang=LANGS[0];
+langSel.innerHTML=LANGS.map(l=>`<option${l===promptLang?' selected':''}>${l}</option>`).join('');
+langSel.onchange=()=>promptLang=langSel.value;
+
+/* token groups → values read LIVE from :root (names absent in this theme are skipped) */
+const varGroups={
+ 'Color roles (M3; keep every fill paired with its --on-*)':['--primary','--on-primary','--primary-container','--on-primary-container','--secondary','--on-secondary','--secondary-container','--on-secondary-container','--tertiary','--on-tertiary','--tertiary-container','--on-tertiary-container','--error','--on-error','--error-container','--on-error-container','--background','--on-background','--surface','--on-surface','--surface-variant','--on-surface-variant','--surface-container-lowest','--surface-container-low','--surface-container','--surface-container-high','--surface-container-highest','--outline','--outline-variant','--inverse-surface','--inverse-on-surface','--inverse-primary','--scrim','--live','--on-live','--live-container','--on-live-container','--wait','--on-wait','--wait-container','--on-wait-container','--video-bg','--video-scrim','--on-video'],
+ 'Spacing':['--gap-related','--gap-section','--gap-major','--layout-gutter','--target-min','--sp-2','--sp-4','--sp-8','--sp-12','--sp-16','--sp-20','--sp-24','--sp-32','--sp-48','--sp-64','--opt-1','--opt-3'],
+ 'Radius':['--r-none','--r-xs','--r-sm','--r-md','--r-lg','--r-xl','--r-full'],
+ 'Elevation':['--elev-0','--elev-1','--elev-2','--elev-3','--elev-4','--elev-5'],'State layers':['--state-hover','--state-focus','--state-pressed','--state-dragged','--disabled-content','--disabled-container'],
+ 'Craft & expression':['--ring','--focus-ring','--signature','--wash'],
+ 'Type families':['--font-display','--font-body','--font-mono'],
+ 'Motion':['--dur-fast','--dur-base','--dur-slow','--ease','--ease-spring'],
+ 'Icons':['--icon-size','--icon-inline','--icon-large','--icon-stroke','--icon-cap','--icon-join','--icon-fill']};
+function tokenLines(){const cs=getComputedStyle(document.documentElement);const out=[];
+ for(const[grp,names]of Object.entries(varGroups)){const rows=names.map(n=>{const v=cs.getPropertyValue(n).trim();return v?`- ${n} = ${v}`:null;}).filter(Boolean);
+  if(rows.length)out.push(`### ${grp}`,...rows,'');}
+ return out;}
+/* token layer body, reused by the full-system prompt */
+function foundationsBody(){const L=[`## Foundations — design tokens (single source of truth)`,`Define every token below as a named constant in ONE theme/config file, idiomatic to ${promptLang} (theme object / ThemeData / asset catalog / CSS :root…). Components reference tokens by name — never inline raw values.`,'',...tokenLines(),`### Type scale (text styles)`];
+ (typeof TYPE!=='undefined'?TYPE:[]).forEach(([n,m])=>L.push(`- ${n}: ${m}`));
+ L.push('',`### Rules`,`- Every fill stays paired with its --on-* foreground; the pairs are WCAG-checked (body ≥ 4.5:1). Don't break a pair.`,`- Primary leads interaction; secondary/accent carry meaning, not decoration. Accent text on surfaces uses the *-ink tokens.`,`- Preserve the neutral treatment and the elevation decision as specified; backgrounds stay flat fills.`,`- Use the semantic spacing roles (--gap-related < --gap-section < --gap-major) between groups.`);
+ return L.join('\n');}
+
+/* Single component — ADD if missing, UPDATE in place if it already exists */
+function buildPrompt(key){const s=SPECS[key];const L=[
+  `# Add or update the \`${s.name}\` component — ${promptLang}`,'',
+  `A component from this design system. You are most likely working inside a codebase that already uses it: if a component with this role ALREADY EXISTS, modify it IN PLACE to match the spec below (this spec is the source of truth) — don't duplicate, and note any breaking prop/token change with a migration note. If it doesn't exist yet, create it, reusing existing tokens/atoms and following the project's file layout & naming.`,'',
+  `## What it is`,s.desc,'',`## Props`];
+  s.props.forEach(p=>L.push(`- \`${p.n}\`: ${p.t}${p.def?` (default ${p.def})`:''}${p.d?` — ${p.d}`:''}`));
+  L.push('',`## Design tokens (define/extend them in the foundation layer; never inline)`);
+  s.tokens.forEach(t=>L.push(`- ${t.n} = ${t.v}   // ${t.r}`));
+  L.push('',`## Metrics`); s.metrics.forEach(([k,v])=>L.push(`- ${k}: ${v}`));
+  L.push('',`## Requirements`,`- Implement every variant/state listed.`,`- Reference tokens by name; keep each fill paired with its --on-* foreground (WCAG ≥ 4.5:1).`,`- Output complete, compilable ${promptLang} code + a short usage example.`);
+  return L.join('\n');}
+function specCount(){return Object.keys(SPECS).length;}
+function specName(key){return SPECS[key].name;}
+function copyPrompt(key){copyText(buildPrompt(key));toast(`Copied: ${specName(key)} → ${promptLang}`);}
+
+/* Whole system — install from scratch OR update all to match; foundation-first, then components
+   built against the SHARED token layer (Pencil's spawn-agents rule: split work, but every agent
+   reads the shared variables so nothing drifts; never re-hardcode values per component). */
+function fullSystemPrompt(){const keys=Object.keys(SPECS);const L=[
+ `# Install or update the ENTIRE design system — ${promptLang}`,'',
+ `Set up this design system in ${promptLang}. If it doesn't exist yet, scaffold it from scratch; if parts already exist, update them IN PLACE to match this spec (the source of truth) — modify, don't duplicate; collect breaking changes with migration notes.`,'',
+ `## Build order`,`1. Implement the **foundation token layer** below as the single source of truth.`,`2. Then build the components. They're independent — you may split them across parallel workers — but **every component imports the shared token layer from step 1**; never redefine colors/sizes locally, or the set drifts. Keep naming & states consistent across all of them.`,`3. Reconcile: one components index/barrel + a pass confirming every component references only named tokens.`,'','---','',foundationsBody(),'','---','',`## Components (${keys.length})`];
+ keys.forEach(k=>{const s=SPECS[k];L.push('',`### ${s.name} — \`${s.file}\``,s.desc,`- props: ${s.props.map(p=>p.n+':'+p.t).join(', ')}`,`- tokens: ${s.tokens.map(t=>t.n).join(', ')}`,`- metrics: ${s.metrics.map(m=>m[0]+' '+m[1]).join(', ')}`);});
+ L.push('','## Rules',`- One source of truth for tokens; components reference them by name, never inline.`,`- Keep every fill/--on-* pair (WCAG ≥ 4.5:1); preserve the neutral treatment, elevation decision and semantic spacing roles.`,`- Output: the token file, then each component, each with a short usage example.`);
+ return L.join('\n');}
+function copyFullSystem(){copyText(fullSystemPrompt());toast(`Copied: Install design system (${specCount()} components) → ${promptLang}`);}
+
+function copyText(t){navigator.clipboard&&navigator.clipboard.writeText(t);}
+
+/* every SPECS-backed component section auto-gets a "Copy as prompt" button — so none are missed.
+   (Add a SPECS entry + a <section id="<key>"> and the button appears; no per-section markup needed.) */
+document.querySelectorAll('main section[id]').forEach(sec=>{const key=sec.id;if(!SPECS[key])return;
+  const h=sec.querySelector('h2.sec');if(!h||h.querySelector('.sec-prompt'))return;
+  const b=document.createElement('button');b.className='sec-prompt';b.type='button';b.textContent='Copy as prompt';
+  b.addEventListener('click',()=>copyPrompt(key));h.appendChild(b);});
+
+/* ===== Dev Mode + Inspector ===== */
+function toggleDev(){const on=document.body.classList.toggle('dev');devToggle.classList.toggle('on',on);devToggle.textContent=on?'◧ Dev Mode · ON':'◧ Dev Mode';if(!on)closeInspector();}
+function closeInspector(){document.body.classList.remove('inspecting');document.querySelectorAll('.insp-sel').forEach(e=>e.classList.remove('insp-sel'));}
+document.addEventListener('click',e=>{
+  if(e.target.closest('#inspector')||e.target.closest('#topctl'))return;
+  if(!document.body.classList.contains('dev'))return;
+  const el=e.target.closest('[data-insp]'); if(el&&SPECS[el.dataset.insp]){selectComp(el,el.dataset.insp);}
+});
+function selectComp(el,key){
+  document.querySelectorAll('.insp-sel').forEach(x=>x.classList.remove('insp-sel'));el.classList.add('insp-sel');
+  document.body.classList.add('inspecting');const s=SPECS[key];
+  const props=s.props.map(p=>`<div class="prop"><span class="pn">${p.n}</span> <span class="pt">${p.t}</span>${p.def?` <span class="pdef">= ${p.def}</span>`:''}${p.d?`<div class="pd">${p.d}</div>`:''}</div>`).join('');
+  const toks=s.tokens.map(t=>`<div class="tok" onclick="copyVal('${t.v}')"><div class="tsw" style="background:${t.c||'var(--bg)'}"></div><div><div class="tn">${t.n}</div><div class="tr">${t.r}</div></div><div class="tv">${t.v}</div></div>`).join('');
+  const mets=s.metrics.map(([k,v])=>`<div class="metric"><span class="mk">${k}</span><span>${v}</span></div>`).join('');
+  inspectorBody.innerHTML=`<div class="nm">${s.name}</div><div class="file">${s.file}</div><div class="desc">${s.desc}</div><h4>Properties</h4>${props}<h4>Design tokens · click to copy</h4>${toks}<h4>Metrics</h4>${mets}<button class="copyprompt" onclick="copyPrompt('${key}')">📋 Copy as prompt</button>`;
+}
+function copyVal(v){navigator.clipboard&&navigator.clipboard.writeText(v);toast('Copied '+v);}
+function toast(msg){const c=document.getElementById('copied');c.textContent=msg;c.classList.add('show');setTimeout(()=>c.classList.remove('show'),1300);}
+
+</script>
+</body>
+</html>

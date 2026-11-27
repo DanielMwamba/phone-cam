@@ -84,6 +84,7 @@ fun HomeScreen(
                         onStop = viewModel::stop,
                         onOpenSettings = onOpenSettings,
                         onAddressCopied = { scope.launch { snackbar.showSnackbar(copiedMessage) } },
+                        onRegeneratePairingCode = viewModel::regeneratePairingCode,
                         modifier = Modifier
                             .width(PANEL_WIDTH)
                             .fillMaxHeight()

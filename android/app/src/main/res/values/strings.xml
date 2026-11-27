@@ -16,7 +16,11 @@
     <string name="home_type_in_obs">Type this in OBS</string>
     <string name="home_port_wifi">Port %1$d · PC on the same Wi‑Fi</string>
     <string name="home_no_network">No Wi‑Fi. Connect the phone to the PC\'s network, or use USB.</string>
-    <string name="home_usb_hint">Using USB? Tick <b>USB</b> in the Phone Cam source. No address needed.</string>
+    <string name="home_usb_hint">Using USB? Tick <b>USB</b> in the Phone Cam source. No address or code needed.</string>
+    <string name="home_pairing_code">Pairing code</string>
+    <string name="pairing_new_title">New pairing code?</string>
+    <string name="pairing_new_body">PCs using the current code will need the new one to connect over Wi‑Fi. USB is not affected.</string>
+    <string name="pairing_new_confirm">New code</string>
     <string name="home_connected_pc">Connected PC</string>
     <string name="home_viewer_network">%1$s over Wi‑Fi</string>
     <string name="home_viewer_usb">Over USB</string>
@@ -26,6 +30,7 @@
     <string name="action_stop_streaming">Stop streaming</string>
     <string name="action_stop">Stop</string>
     <string name="action_try_again">Try again</string>
+    <string name="action_cancel">Cancel</string>
     <string name="address_copied">Address copied</string>
 
     <string name="error_camera_busy">Camera busy. Close the other app using the camera, then try again.</string>
@@ -45,6 +50,7 @@
     <!-- Camera controls (content descriptions) -->
     <string name="cd_settings">Settings</string>
     <string name="cd_copy_address">Copy address</string>
+    <string name="cd_new_pairing_code">New pairing code</string>
     <string name="cd_torch_on">Turn torch off</string>
     <string name="cd_torch_off">Turn torch on</string>
     <string name="cd_switch_camera">Switch camera</string>

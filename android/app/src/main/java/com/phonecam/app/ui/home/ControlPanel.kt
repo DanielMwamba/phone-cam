@@ -52,6 +52,7 @@ fun ControlPanel(
     onStop: () -> Unit,
     onOpenSettings: () -> Unit,
     onAddressCopied: () -> Unit,
+    onRegeneratePairingCode: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val stream = state.stream
@@ -74,7 +75,8 @@ fun ControlPanel(
             when (stream.phase) {
                 StreamPhase.STOPPED -> StoppedContent(state)
                 StreamPhase.ERROR -> ErrorContent(stream.error)
-                StreamPhase.STARTING, StreamPhase.WAITING -> WaitingContent(state, onAddressCopied)
+                StreamPhase.STARTING, StreamPhase.WAITING ->
+                    WaitingContent(state, onAddressCopied, onRegeneratePairingCode)
                 StreamPhase.LIVE -> LiveContent(state)
             }
         }
@@ -126,10 +128,11 @@ private fun ErrorContent(error: StreamError?) {
 }
 
 @Composable
-private fun WaitingContent(state: HomeUiState, onAddressCopied: () -> Unit) {
+private fun WaitingContent(state: HomeUiState, onAddressCopied: () -> Unit, onRegeneratePairingCode: () -> Unit) {
     val address = state.stream.localAddress
     if (address != null) {
         AddressBlock(address, state.stream.port, onAddressCopied)
+        state.pairingCode?.let { PairingCodeBlock(it, onRegeneratePairingCode, Modifier.padding(top = 4.dp)) }
     } else {
         Hint(Icons.Outlined.Wifi, AnnotatedString(stringResource(R.string.home_no_network)))
     }

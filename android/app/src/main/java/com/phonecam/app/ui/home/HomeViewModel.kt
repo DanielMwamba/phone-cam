@@ -23,6 +23,8 @@ import kotlinx.coroutines.launch
 data class HomeUiState(
     val stream: StreamState = StreamState(),
     val settings: StreamSettings = StreamSettings(),
+    /** To type in OBS for Wi-Fi (USB needs none). Null for the first instant after install. */
+    val pairingCode: String? = null,
     val canSwitchLens: Boolean = false,
 ) {
     val isRunning: Boolean
@@ -46,13 +48,21 @@ class HomeViewModel(
     private val lenses = catalog.availableLenses()
 
     val uiState: StateFlow<HomeUiState> =
-        combine(controller.state, settingsRepository.settings) { stream, settings ->
-            HomeUiState(stream, settings, canSwitchLens = lenses.size > 1)
+        combine(controller.state, settingsRepository.settings, settingsRepository.pairingCodeFlow) { stream, settings, code ->
+            HomeUiState(stream, settings, code, canSwitchLens = lenses.size > 1)
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
             initialValue = HomeUiState(controller.state.value),
         )
+
+    init {
+        viewModelScope.launch { settingsRepository.pairingCode() } // creates it on first launch
+    }
+
+    fun regeneratePairingCode() {
+        viewModelScope.launch { controller.setPairingCode(settingsRepository.regeneratePairingCode()) }
+    }
 
     fun start() {
         controller.clearError()

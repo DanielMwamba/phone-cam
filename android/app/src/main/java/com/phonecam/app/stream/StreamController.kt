@@ -68,6 +68,11 @@ class StreamController(context: Context) {
 
     fun setZoom(ratio: Float) = withSession { it.setZoom(ratio) }
 
+    /** A new pairing code applies to the next Wi-Fi connection; the PC already live stays. */
+    fun setPairingCode(code: String) {
+        session?.pairingCode = code
+    }
+
     fun focusAt(x: Float, y: Float) {
         session?.focusAt(x, y)
     }

@@ -9,7 +9,8 @@ interface StreamFraming {
     fun frame(encoded: EncodedFrame, payload: ByteArray): ByteArray
 }
 
-/** PCAM v1 (see `docs/protocol.md`), read by the OBS plugin. */
+/** PCAM v2 stream header and packets (see `docs/protocol.md`), read by the OBS plugin. The
+ * handshake before them is [PcamHandshake]. */
 class PcamFraming(
     private val width: Int,
     private val height: Int,

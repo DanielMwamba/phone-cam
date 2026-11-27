@@ -10,10 +10,12 @@ import android.util.Size
 import android.view.Surface
 import com.phonecam.app.settings.Lens
 import com.phonecam.app.settings.StreamSettings
+import java.net.InetAddress
 
 /**
- * One streaming run: camera -> hardware H.264 encoder -> TCP servers (PCAM v1 on 5050 for
- * OBS, raw H.264 on 5051 for ffplay). Created by [StreamingService] on start, dropped on stop.
+ * One streaming run: camera -> hardware H.264 encoder -> TCP servers (PCAM v2 on 5050 for
+ * OBS, behind the pairing code over Wi-Fi; raw H.264 on 5051 for ffplay, localhost only so it
+ * needs USB). Created by [StreamingService] on start, dropped on stop.
  *
  * Every method is called from the main thread. The camera has its own thread, the encoder
  * drains on its own thread and each server sends from its own thread.
@@ -21,6 +23,7 @@ import com.phonecam.app.settings.StreamSettings
 class StreamSession(
     context: Context,
     private val settings: StreamSettings,
+    pairingCode: String,
     private val onError: (StreamError) -> Unit,
 ) {
     private val catalog = CameraCatalog(context)
@@ -46,13 +49,27 @@ class StreamSession(
     private val counters = mutableMapOf<StreamServer, Pair<Long, Long>>()
     private var previewSurface: Surface? = null
 
+    /** Checked at each Wi-Fi connection, so a new code applies without a restart. */
+    @Volatile var pairingCode: String = pairingCode
+
     var controls: CameraControls = controlsFor(cameraId)
         private set
 
     init {
         val requestKeyFrame = { encoder?.requestKeyFrame() ?: Unit }
-        pcamServer = StreamServer(PCAM_PORT, PcamFraming(size.width, size.height, settings.fps), requestKeyFrame)
-        rawServer = StreamServer(RAW_PORT, RawAnnexBFraming, requestKeyFrame)
+        pcamServer = StreamServer(
+            PCAM_PORT,
+            PcamFraming(size.width, size.height, settings.fps),
+            gate = PcamHandshake(code = { this.pairingCode }),
+            onKeyFrameNeeded = requestKeyFrame,
+        )
+        // No handshake on the debug port, so it must not be reachable from the Wi-Fi.
+        rawServer = StreamServer(
+            RAW_PORT,
+            RawAnnexBFraming,
+            bindAddress = InetAddress.getLoopbackAddress(),
+            onKeyFrameNeeded = requestKeyFrame,
+        )
     }
 
     fun start(previewTexture: SurfaceTexture?) {
@@ -195,7 +212,7 @@ class StreamSession(
 
     companion object {
         private const val TAG = "StreamSession"
-        const val PCAM_PORT = 5050 // PCAM v1, for the OBS plugin (docs/protocol.md)
+        const val PCAM_PORT = 5050 // PCAM v2, for the OBS plugin (docs/protocol.md)
         const val RAW_PORT = 5051 // raw H.264, for ffplay
     }
 }

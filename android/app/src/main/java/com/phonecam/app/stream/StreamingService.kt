@@ -38,8 +38,9 @@ class StreamingService : LifecycleService() {
                 if (intent.action == ACTION_START && session != null) return START_NOT_STICKY
                 lifecycleScope.launch {
                     val settings = container.settingsRepository.current()
+                    val pairingCode = container.settingsRepository.pairingCode()
                     stopSession(error = null)
-                    startSession(settings)
+                    startSession(settings, pairingCode)
                 }
             }
             else -> {
@@ -69,9 +70,9 @@ class StreamingService : LifecycleService() {
         false
     }
 
-    private fun startSession(settings: StreamSettings) {
+    private fun startSession(settings: StreamSettings, pairingCode: String) {
         val started = try {
-            StreamSession(this, settings) { error -> onCameraError(error) }
+            StreamSession(this, settings, pairingCode) { error -> onCameraError(error) }
         } catch (e: Exception) {
             Log.e(TAG, "Cannot create the stream", e)
             onCameraError(StreamError.CAMERA_FAILED)

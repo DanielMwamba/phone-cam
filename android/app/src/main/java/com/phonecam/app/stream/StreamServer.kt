@@ -2,10 +2,13 @@ package com.phonecam.app.stream
 
 import android.util.Log
 import java.io.IOException
+import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.concurrent.thread
 
@@ -17,11 +20,16 @@ import kotlin.concurrent.thread
  * fills, we drop everything and restart from the next key frame instead of letting delay
  * pile up (TCP would otherwise keep every late frame and the image would drift seconds behind).
  *
+ * @param gate checks a new connection (pairing code) before it replaces the current viewer,
+ *   so a stranger cannot kick the PC that is live. Null lets everyone in.
+ * @param bindAddress interface to listen on; null listens on all of them.
  * @param onKeyFrameNeeded called when a viewer connects or frames were dropped.
  */
 class StreamServer(
     val port: Int,
     private val framing: StreamFraming,
+    private val gate: ConnectionGate? = null,
+    private val bindAddress: InetAddress? = null,
     private val onKeyFrameNeeded: () -> Unit,
 ) {
     /**
@@ -38,6 +46,7 @@ class StreamServer(
     @Volatile private var session: Session? = null
     @Volatile private var codecConfig: ByteArray? = null
     private var serverSocket: ServerSocket? = null
+    private val pendingHandshakes = AtomicInteger()
 
     val framesSent = AtomicLong()
     val bytesSent = AtomicLong()
@@ -53,7 +62,10 @@ class StreamServer(
 
     private fun acceptLoop() {
         val server = try {
-            ServerSocket(port).apply { reuseAddress = true }
+            ServerSocket().apply {
+                reuseAddress = true
+                bind(InetSocketAddress(bindAddress, port))
+            }
         } catch (e: IOException) {
             Log.e(TAG, "Cannot listen on port $port", e)
             return
@@ -66,12 +78,44 @@ class StreamServer(
                 break
             }
             socket.tcpNoDelay = true // send each frame now, do not wait to fill a packet
-            val newSession = Session(socket)
-            session?.socket?.closeQuietly()
-            session = newSession
-            onKeyFrameNeeded()
-            thread(name = "stream-send-$port") { sendLoop(newSession) }
+            // A few clients that connect and stay silent must not pile up threads.
+            if (pendingHandshakes.incrementAndGet() > MAX_PENDING_HANDSHAKES) {
+                pendingHandshakes.decrementAndGet()
+                socket.closeQuietly()
+                continue
+            }
+            thread(name = "stream-handshake-$port") {
+                try {
+                    if (admit(socket)) replaceViewer(socket) else socket.closeQuietly()
+                } finally {
+                    pendingHandshakes.decrementAndGet()
+                }
+            }
         }
+    }
+
+    private fun admit(socket: Socket): Boolean {
+        val check = gate ?: return true
+        return try {
+            socket.soTimeout = HANDSHAKE_TIMEOUT_MS
+            check.admit(socket).also { socket.soTimeout = 0 }
+        } catch (e: IOException) {
+            Log.i(TAG, "Handshake failed: ${e.message}")
+            false
+        }
+    }
+
+    @Synchronized
+    private fun replaceViewer(socket: Socket) {
+        if (!running) {
+            socket.closeQuietly()
+            return
+        }
+        val newSession = Session(socket)
+        session?.socket?.closeQuietly()
+        session = newSession
+        onKeyFrameNeeded()
+        thread(name = "stream-send-$port") { sendLoop(newSession) }
     }
 
     private fun sendLoop(s: Session) {
@@ -146,6 +190,8 @@ class StreamServer(
         private const val TAG = "StreamServer"
         private const val MAX_QUEUED_FRAMES = 6 // ~200 ms at 30 fps
         private const val NAL_SPS = 7
+        private const val HANDSHAKE_TIMEOUT_MS = 5_000
+        private const val MAX_PENDING_HANDSHAKES = 4
 
         private fun Socket.closeQuietly() {
             try {

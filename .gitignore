@@ -6,6 +6,10 @@ local.properties
 .DS_Store
 captures/
 *.apk
+*.aab
+*.jks
+*.keystore
+keystore.properties
 !android/gradle/wrapper/gradle-wrapper.jar
 
 # OBS plugin build outputs and downloaded deps

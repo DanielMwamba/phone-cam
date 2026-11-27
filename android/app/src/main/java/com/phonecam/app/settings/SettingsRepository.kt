@@ -25,6 +25,28 @@ class SettingsRepository(context: Context) {
 
     suspend fun current(): StreamSettings = settings.first()
 
+    /** The pairing code, null until [pairingCode] first creates it. */
+    val pairingCodeFlow: Flow<String?> = store.data.map { prefs -> prefs[PAIRING_CODE]?.takeIf(PairingCode::isValid) }
+
+    /** The pairing code, created on first use and kept until the user asks for a new one. */
+    suspend fun pairingCode(): String {
+        pairingCodeFlow.first()?.let { return it }
+        var code = ""
+        store.edit { prefs ->
+            // Inside the edit: two first-time callers must not end up with different codes.
+            code = prefs[PAIRING_CODE]?.takeIf(PairingCode::isValid)
+                ?: PairingCode.generate().also { prefs[PAIRING_CODE] = it }
+        }
+        return code
+    }
+
+    /** A new code locks out every PC paired with the old one. */
+    suspend fun regeneratePairingCode(): String {
+        val code = PairingCode.generate()
+        store.edit { it[PAIRING_CODE] = code }
+        return code
+    }
+
     suspend fun setResolution(value: Resolution) = store.edit { it[RESOLUTION] = value.name }
 
     suspend fun setFps(value: Int) = store.edit { it[FPS] = value }
@@ -59,5 +81,6 @@ class SettingsRepository(context: Context) {
         val LENS = stringPreferencesKey("lens")
         val SHOW_LATENCY = booleanPreferencesKey("show_latency")
         val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
+        val PAIRING_CODE = stringPreferencesKey("pairing_code")
     }
 }

@@ -24,6 +24,8 @@ class StreamSession(
     context: Context,
     private val settings: StreamSettings,
     pairingCode: String,
+    /** Null when the microphone is off in Settings or RECORD_AUDIO is not granted. */
+    audioSpec: AudioSpec?,
     private val onError: (StreamError) -> Unit,
 ) {
     private val catalog = CameraCatalog(context)
@@ -44,6 +46,9 @@ class StreamSession(
     @Volatile private var sensorClockNanos: () -> Long = camera.sensorClockNanos(cameraId)
 
     private var encoder: H264Encoder? = null
+    private val microphone: MicrophoneSource? = audioSpec?.let { spec ->
+        MicrophoneSource(spec, camera.isBootTimeClock(cameraId), sensorClockNanos) { chunk -> pcamServer.offer(chunk) }
+    }
     private val pcamServer: StreamServer
     private val rawServer: StreamServer
     private val counters = mutableMapOf<StreamServer, Pair<Long, Long>>()
@@ -59,7 +64,7 @@ class StreamSession(
         val requestKeyFrame = { encoder?.requestKeyFrame() ?: Unit }
         pcamServer = StreamServer(
             PCAM_PORT,
-            PcamFraming(size.width, size.height, settings.fps),
+            PcamFraming(size.width, size.height, settings.fps, audioSpec),
             gate = PcamHandshake(code = { this.pairingCode }),
             onKeyFrameNeeded = requestKeyFrame,
         )
@@ -82,6 +87,9 @@ class StreamSession(
         pcamServer.start()
         rawServer.start()
         enc.start()
+        // A busy microphone (another app recording) must not stop the picture: the header
+        // still announces audio, the PC simply gets none.
+        if (microphone?.start() == false) android.util.Log.w(TAG, "Microphone unavailable, streaming without sound")
         previewSurface = previewTexture?.let { surfaceFor(it) }
         camera.open(cameraId, outputs(), settings.fps, ::onCameraFailure)
     }
@@ -200,6 +208,7 @@ class StreamSession(
     private fun linkOf(address: String) = if (NetworkAddress.isLoopback(address)) Link.USB else Link.NETWORK
 
     fun stop() {
+        microphone?.stop()
         camera.close()
         encoder?.stop()
         encoder = null

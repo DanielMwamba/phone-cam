@@ -71,6 +71,11 @@ class CameraSource(context: Context, private val handler: Handler) {
         }
     }
 
+    /** True when [sensorClockNanos] is elapsedRealtime (boot time), false for CLOCK_MONOTONIC. */
+    fun isBootTimeClock(cameraId: String): Boolean =
+        manager.getCameraCharacteristics(cameraId).get(CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE) ==
+            CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME
+
     fun hasTorch(cameraId: String): Boolean =
         manager.getCameraCharacteristics(cameraId).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
 

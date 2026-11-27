@@ -1,11 +1,14 @@
 package com.phonecam.app.stream
 
+import android.Manifest
 import android.app.NotificationManager
+import android.content.pm.PackageManager
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.util.Log
 import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import com.phonecam.app.PhoneCamApplication
@@ -34,13 +37,16 @@ class StreamingService : LifecycleService() {
         super.onStartCommand(intent, flags, startId)
         when (intent?.action) {
             ACTION_START, ACTION_RESTART -> {
-                if (!promoteToForeground()) return START_NOT_STICKY
+                // Decided before promoting: a microphone service type needs the permission.
+                val micAllowed = hasMicPermission()
+                if (!promoteToForeground(withMicrophone = micAllowed)) return START_NOT_STICKY
                 if (intent.action == ACTION_START && session != null) return START_NOT_STICKY
                 lifecycleScope.launch {
                     val settings = container.settingsRepository.current()
                     val pairingCode = container.settingsRepository.pairingCode()
+                    val audio = if (settings.microphone && micAllowed) AudioSpec() else null
                     stopSession(error = null)
-                    startSession(settings, pairingCode)
+                    startSession(settings, pairingCode, audio)
                 }
             }
             else -> {
@@ -53,8 +59,19 @@ class StreamingService : LifecycleService() {
     }
 
     /** Must happen within seconds of startForegroundService, before the slow camera work. */
-    private fun promoteToForeground(): Boolean = try {
-        val type = if (Build.VERSION.SDK_INT >= 30) ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA else 0
+    private fun hasMicPermission() =
+        ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+    /**
+     * The microphone type keeps recording allowed with the screen off (Android 11+). It is only
+     * claimed with the permission: Android 14 refuses a microphone service without it.
+     */
+    private fun promoteToForeground(withMicrophone: Boolean): Boolean = try {
+        val type = when {
+            Build.VERSION.SDK_INT < 30 -> 0
+            withMicrophone -> ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+            else -> ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
+        }
         ServiceCompat.startForeground(
             this,
             StreamNotification.ID,
@@ -70,9 +87,9 @@ class StreamingService : LifecycleService() {
         false
     }
 
-    private fun startSession(settings: StreamSettings, pairingCode: String) {
+    private fun startSession(settings: StreamSettings, pairingCode: String, audio: AudioSpec?) {
         val started = try {
-            StreamSession(this, settings, pairingCode) { error -> onCameraError(error) }
+            StreamSession(this, settings, pairingCode, audio) { error -> onCameraError(error) }
         } catch (e: Exception) {
             Log.e(TAG, "Cannot create the stream", e)
             onCameraError(StreamError.CAMERA_FAILED)

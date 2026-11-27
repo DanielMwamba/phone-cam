@@ -37,10 +37,16 @@ class StreamServer(
      * still blocked in poll(), steal the first key frame meant for the new viewer.
      */
     private class Session(val socket: Socket) {
-        val queue = ArrayBlockingQueue<ByteArray>(MAX_QUEUED_FRAMES)
+        /** Video and audio in send order. Only video counts toward [MAX_QUEUED_FRAMES]. */
+        val queue = ArrayBlockingQueue<Outgoing>(MAX_QUEUED_PACKETS)
+        val queuedVideo = AtomicInteger()
         val address: String = socket.inetAddress.hostAddress ?: "?"
         @Volatile var waitingForKeyFrame = true
+        /** Audio flows once the first key frame went out, even while waiting for a later one. */
+        @Volatile var started = false
     }
+
+    private class Outgoing(val bytes: ByteArray, val isVideo: Boolean)
 
     @Volatile private var running = false
     @Volatile private var session: Session? = null
@@ -123,10 +129,11 @@ class StreamServer(
             val out = s.socket.getOutputStream()
             framing.streamHeader()?.let { out.write(it) }
             while (running && session === s) {
-                val frame = s.queue.poll(200, TimeUnit.MILLISECONDS) ?: continue
-                out.write(frame)
-                framesSent.incrementAndGet()
-                bytesSent.addAndGet(frame.size.toLong())
+                val packet = s.queue.poll(200, TimeUnit.MILLISECONDS) ?: continue
+                if (packet.isVideo) s.queuedVideo.decrementAndGet()
+                out.write(packet.bytes)
+                if (packet.isVideo) framesSent.incrementAndGet()
+                bytesSent.addAndGet(packet.bytes.size.toLong())
             }
         } catch (e: IOException) {
             Log.i(TAG, "Viewer gone: ${e.message}")
@@ -143,15 +150,24 @@ class StreamServer(
             return
         }
         val s = session ?: return
+        if (encoded.isAudio) {
+            // Queue full: drop this 10 ms chunk rather than delay the picture.
+            if (framing.carriesAudio && s.started) s.queue.offer(Outgoing(framing.frame(encoded, encoded.data), isVideo = false))
+            return
+        }
         if (s.waitingForKeyFrame) {
             if (!encoded.isKeyFrame) return
             s.waitingForKeyFrame = false
+            s.started = true
         }
         // Every key frame carries SPS/PPS, so a decoder can always start from it.
         // Some encoders (Samsung's included) ignore KEY_PREPEND_HEADER_TO_SYNC_FRAMES.
         val payload = if (encoded.isKeyFrame) withCodecConfig(encoded.data) else encoded.data
-        if (!s.queue.offer(framing.frame(encoded, payload))) {
+        val packet = Outgoing(framing.frame(encoded, payload), isVideo = true)
+        if (s.queuedVideo.incrementAndGet() > MAX_QUEUED_FRAMES || !s.queue.offer(packet)) {
+            // Behind: drop what waits (sound included, it would be late too) and restart from a key frame.
             s.queue.clear()
+            s.queuedVideo.set(0)
             s.waitingForKeyFrame = true
             framesDropped.incrementAndGet()
             onKeyFrameNeeded()
@@ -189,6 +205,7 @@ class StreamServer(
     companion object {
         private const val TAG = "StreamServer"
         private const val MAX_QUEUED_FRAMES = 6 // ~200 ms at 30 fps
+        private const val MAX_QUEUED_PACKETS = 64 // the 6 frames plus ~500 ms of 10 ms audio chunks
         private const val NAL_SPS = 7
         private const val HANDSHAKE_TIMEOUT_MS = 5_000
         private const val MAX_PENDING_HANDSHAKES = 4

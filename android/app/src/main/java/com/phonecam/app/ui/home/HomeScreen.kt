@@ -1,9 +1,13 @@
 package com.phonecam.app.ui.home
 
+import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.shrinkHorizontally
@@ -30,9 +34,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -51,6 +57,16 @@ fun HomeScreen(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val copiedMessage = stringResource(R.string.address_copied)
+
+    // Phones set up before sound existed never saw the microphone prompt: ask on Start, then
+    // start either way (refused = video without sound).
+    val context = LocalContext.current
+    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.start() }
+    val start = {
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        if (state.settings.microphone && !granted) micPermission.launch(Manifest.permission.RECORD_AUDIO) else viewModel.start()
+    }
 
     var fullscreen by rememberSaveable { mutableStateOf(false) }
     KeepScreenOn(state.isRunning && state.settings.keepScreenOn)
@@ -80,7 +96,7 @@ fun HomeScreen(
                 ) {
                     ControlPanel(
                         state = state,
-                        onStart = viewModel::start,
+                        onStart = start,
                         onStop = viewModel::stop,
                         onOpenSettings = onOpenSettings,
                         onAddressCopied = { scope.launch { snackbar.showSnackbar(copiedMessage) } },

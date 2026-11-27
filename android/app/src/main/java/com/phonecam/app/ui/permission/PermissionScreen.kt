@@ -25,6 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.outlined.VideocamOff
@@ -68,6 +69,7 @@ fun PermissionScreen(onCameraGranted: () -> Unit) {
     }
     val permissions = buildList {
         add(Manifest.permission.CAMERA)
+        add(Manifest.permission.RECORD_AUDIO) // optional: refused = video without sound
         if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
     }.toTypedArray()
 
@@ -116,6 +118,7 @@ fun PermissionScreen(onCameraGranted: () -> Unit) {
                 } else {
                     Text(stringResource(R.string.permission_title), style = MaterialTheme.typography.headlineSmall)
                     Reason(Icons.Outlined.Videocam, stringResource(R.string.permission_camera))
+                    Reason(Icons.Outlined.Mic, stringResource(R.string.permission_microphone))
                     if (Build.VERSION.SDK_INT >= 33) {
                         Reason(Icons.Outlined.NotificationsActive, stringResource(R.string.permission_notifications))
                     }

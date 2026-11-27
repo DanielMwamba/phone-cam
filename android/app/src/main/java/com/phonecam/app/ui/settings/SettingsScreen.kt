@@ -15,6 +15,7 @@ import androidx.compose.material.icons.outlined.Cameraswitch
 import androidx.compose.material.icons.outlined.HighQuality
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Lan
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Timer
@@ -126,6 +127,15 @@ private fun SettingsContent(state: SettingsUiState, viewModel: SettingsViewModel
         SettingRow(Icons.Outlined.Cameraswitch, stringResource(R.string.settings_lens)) {
             Segmented(state.lenses, s.lens, { lensLabel(it) }, viewModel::setLens)
         }
+    }
+
+    SectionHeader(stringResource(R.string.settings_audio))
+    SettingRow(
+        Icons.Outlined.Mic,
+        stringResource(R.string.settings_microphone),
+        supporting = stringResource(R.string.settings_microphone_hint),
+    ) {
+        Switch(checked = s.microphone, onCheckedChange = viewModel::setMicrophone)
     }
 
     SectionHeader(stringResource(R.string.settings_display))

@@ -74,6 +74,8 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setShowLatency(value) }
     }
 
+    fun setMicrophone(value: Boolean) = saveThenHint { repository.setMicrophone(value) }
+
     fun setKeepScreenOn(value: Boolean) {
         viewModelScope.launch { repository.setKeepScreenOn(value) }
     }

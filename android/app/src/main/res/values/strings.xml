@@ -70,6 +70,9 @@
     <string name="settings_bitrate_hint">%1$d Mbps · lower it if Wi‑Fi stutters</string>
     <string name="settings_camera">Camera</string>
     <string name="settings_lens">Lens</string>
+    <string name="settings_audio">Audio</string>
+    <string name="settings_microphone">Microphone</string>
+    <string name="settings_microphone_hint">Send the phone\'s sound to OBS with the video</string>
     <string name="settings_display">Display</string>
     <string name="settings_latency">Latency overlay</string>
     <string name="settings_latency_hint">Capture-to-encoded time and bitrate on the preview</string>
@@ -85,6 +88,7 @@
     <!-- First launch -->
     <string name="permission_title">Use this phone as your OBS camera</string>
     <string name="permission_camera">Camera, to film you</string>
+    <string name="permission_microphone">Microphone, to send your voice to OBS (optional)</string>
     <string name="permission_notifications">Notifications, to keep streaming with the screen off</string>
     <string name="permission_local">Video stays on your local network or USB cable</string>
     <string name="permission_allow">Allow access</string>

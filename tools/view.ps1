@@ -1,6 +1,6 @@
 # Watch the phone stream on the PC with the lowest-latency ffplay settings.
-# Usage: .\tools\view.ps1 192.168.1.42        (Wi-Fi)
-#        .\tools\view.ps1 -Usb                 (USB, runs adb forward first)
+# Usage: .\tools\view.ps1 -Usb   (runs adb forward first)
+# USB only: the raw port has no pairing code, so the phone serves it on localhost only.
 param(
     [string]$PhoneIp = "",
     [switch]$Usb,
@@ -14,7 +14,7 @@ if ($Usb) {
     $PhoneIp = "127.0.0.1"
 }
 if (-not $PhoneIp) {
-    Write-Error "Give the phone IP shown in the app, or use -Usb."
+    Write-Error "Use -Usb: the raw debug port is not reachable over Wi-Fi."
     exit 1
 }
 

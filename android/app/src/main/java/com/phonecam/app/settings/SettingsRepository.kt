@@ -61,6 +61,8 @@ class SettingsRepository(context: Context) {
 
     suspend fun setKeepScreenOn(value: Boolean) = store.edit { it[KEEP_SCREEN_ON] = value }
 
+    suspend fun setMicrophone(value: Boolean) = store.edit { it[MICROPHONE] = value }
+
     private fun Preferences.toSettings(): StreamSettings {
         val defaults = StreamSettings()
         return StreamSettings(
@@ -71,6 +73,7 @@ class SettingsRepository(context: Context) {
             lens = this[LENS]?.let { name -> Lens.entries.firstOrNull { it.name == name } } ?: defaults.lens,
             showLatency = this[SHOW_LATENCY] ?: defaults.showLatency,
             keepScreenOn = this[KEEP_SCREEN_ON] ?: defaults.keepScreenOn,
+            microphone = this[MICROPHONE] ?: defaults.microphone,
         )
     }
 
@@ -82,5 +85,6 @@ class SettingsRepository(context: Context) {
         val SHOW_LATENCY = booleanPreferencesKey("show_latency")
         val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
         val PAIRING_CODE = stringPreferencesKey("pairing_code")
+        val MICROPHONE = booleanPreferencesKey("microphone")
     }
 }

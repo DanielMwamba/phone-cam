@@ -16,6 +16,8 @@ data class StreamSettings(
     val lens: Lens = Lens.BACK,
     val showLatency: Boolean = false,
     val keepScreenOn: Boolean = true,
+    /** Send the phone microphone with the video (needs RECORD_AUDIO). */
+    val microphone: Boolean = true,
 ) {
     companion object {
         /** 2-20 Mbps: under 2 Mbps 1080p turns to mush, over 20 Mbps 2.4 GHz Wi-Fi stutters. */
